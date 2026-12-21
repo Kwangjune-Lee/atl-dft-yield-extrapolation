@@ -1,0 +1,569 @@
+start-point rule: one-epoch pilot (concerted matched, seed 40, lambda_qm 1e-06) on SM_Test1, SM_Test2, SM_Test3, SM_Test4; lambda_qm* = largest power of ten with lambda_qm * L_qm <= L_yield, set per split
+start-point rule | SM_Test1 | L_yield 0.0688453 | L_qm 2.0103 | L_yield/L_qm 0.0342463 | lambda_qm* 0.01
+start-point rule | SM_Test2 | L_yield 0.0670963 | L_qm 2.011 | L_yield/L_qm 0.0333646 | lambda_qm* 0.01
+start-point rule | SM_Test3 | L_yield 0.0729686 | L_qm 2.0164 | L_yield/L_qm 0.0361875 | lambda_qm* 0.01
+start-point rule | SM_Test4 | L_yield 0.0726806 | L_qm 2.0123 | L_yield/L_qm 0.0361182 | lambda_qm* 0.01
+model.py: mono targets delta = 28 Kraken columns | bis targets min+max+avg + other = 181 columns | run name model_mdelta_bmin+max+avg+other
+model.py: mono targets delta = 28 Kraken columns | bis targets min+max+avg + other = 181 columns | run name concerted_matched_mdelta_bmin+max+avg+other
+model.py: outputs | --save 2 | test predictions <REPO_ROOT>/predictions/concerted_matched/public/lam0.01
+model.py: model concerted_matched | splits SM_Test1, SM_Test2, SM_Test3, SM_Test4 | base model.py sha256 debc2995f3b531c0 | targets mono delta-28, bis 181 | run name concerted_matched_mdelta_bmin+max+avg+other | checkpoints <REPO_ROOT>/checkpoints/concerted_matched | logs <REPO_ROOT>/logs/concerted_matched/public
+command: <REPO_ROOT>/codes/models/model.py SM_All --save 2 --lambda-qm 0.01 --mono-targets delta --bis-targets min,max,avg --bis-other
+log: <REPO_ROOT>/logs/concerted_matched/public/concerted_matched_mdelta_bmin+max+avg+other_SM_All_20261215_140949.log
+mode: basemodel | split: SM_Test1, SM_Test2, SM_Test3, SM_Test4 | test: Perera | device: mps | seeds: 49 | lambda_qm: 0.01 | qm: monophosphine + bisphosphine
+versions | python 3.13.11 | torch 2.11.0 | transformers 5.6.2 | pandas 3.0.2 | numpy 2.4.2
+role MLP 768->128->64 (e,o,l_mono,l_bi,b,s) | reactant MLP 256->128->64 | yield 256->128->1 | cdt = z_s + m_l z_l + m_b z_b | mono head 64->28 (monophosphine) | bidentate head 64->181 (bisphosphine) | loss = joint: MSE(yield/100) + 0.01 * SUM over sources of each source's mean standardized descriptor MSE
+Perera overlap with monophosphine/monophosphine_canonicalized.csv (removed from the descriptor corpus): 8
+  AmPhos          match=smiles       CN(C)c1ccc(P(C(C)(C)C)C(C)(C)C)cc1
+  CataCXium A     match=smiles       CCCCP(C12CC3CC(CC(C3)C1)C2)C12CC3CC(CC(C3)C1)C2
+  P(Cy)3          match=smiles       C1CCC(P(C2CCCCC2)C2CCCCC2)CC1
+  P(Ph)3          match=smiles       c1ccc(P(c2ccccc2)c2ccccc2)cc1
+  P(o-Tol)3       match=smiles       Cc1ccccc1P(c1ccccc1C)c1ccccc1C
+  P(tBu)3         match=smiles       CC(C)(C)P(C(C)(C)C)C(C)(C)C
+  SPhos           match=smiles       COc1cccc(OC)c1-c1ccccc1P(C1CCCCC1)C1CCCCC1
+  XPhos           match=smiles       CC(C)c1cc(C(C)C)c(-c2ccccc2P(C2CCCCC2)C2CCCCC2)c(C(C)C)c1
+external monophosphine auxiliary/scaler corpus: 1,531 complete non-Perera ligands from monophosphine/monophosphine_canonicalized.csv (14 incomplete rows and 1 duplicate SMILES dropped)
+selected 28-d monophosphine/monophosphine_canonicalized.csv | z-score fitted on 1,531 non-Perera ligands (ddof=0, constant std->1)
+selected monophosphine descriptors: dipolemoment_delta, qpole_amp_delta, qpoletens_xx_delta, qpoletens_yy_delta, qpoletens_zz_delta, pyr_P_delta, pyr_alpha_delta, vbur_vbur_delta, vbur_qvbur_min_delta, vbur_qvbur_max_delta, vbur_qvtot_min_delta, vbur_qvtot_max_delta, vbur_max_delta_qvbur_delta, vbur_max_delta_qvtot_delta, vbur_ovbur_min_delta, vbur_ovbur_max_delta, vbur_ovtot_min_delta, vbur_ovtot_max_delta, vbur_near_vbur_delta, vbur_far_vbur_delta, vbur_near_vtot_delta, vbur_far_vtot_delta, sterimol_B1_delta, sterimol_B5_delta, sterimol_L_delta, sterimol_burB1_delta, sterimol_burB5_delta, sterimol_burL_delta
+Perera overlap with bisphosphine/bisphosphine_canonicalized.csv (removed from the descriptor corpus): 3
+  Xantphos        match=smiles       CC1(C)c2cccc(P(c3ccccc3)c3ccccc3)c2Oc2c(P(c3ccccc3)c3ccccc3)cccc21
+  dppf            match=smiles       [Fe+2].c1ccc(P(c2ccccc2)c2cc[cH-]c2)cc1.c1ccc(P(c2ccccc2)c2cc[cH-]c2)cc1
+  dtbpf           match=inchikey14   CC(C)(C)P(c1cc[cH-]c1)C(C)(C)C.CC(C)(C)P(c1ccc[cH-]1)C(C)(C)C.[Fe+2]
+external bisphosphine auxiliary/scaler corpus: 547 complete non-Perera ligands from bisphosphine/bisphosphine_canonicalized.csv (0 incomplete rows and 9 duplicate SMILES dropped)
+selected 181-d bisphosphine/bisphosphine_canonicalized.csv | z-score fitted on 547 non-Perera ligands (ddof=0, constant std->1)
+selected bisphosphine descriptors: R_NBO_min, R_NBO_max, R_NBO_avg, RBack_NBO_min, RBack_NBO_max, RBack_NBO_avg, P_NMR_min, P_NMR_max, P_NMR_avg, aniso_P_NMR_min, aniso_P_NMR_max, aniso_P_NMR_avg, P_NBO_min, P_NBO_max, P_NBO_avg, Cl_NBO_min, Cl_NBO_max, Cl_NBO_avg, NoPd_R_NBO_min, NoPd_R_NBO_max, NoPd_R_NBO_avg, NoPd_Rback_NBO_min, NoPd_Rback_NBO_max, NoPd_Rback_NBO_avg, NoPd_P_NMR_min, NoPd_P_NMR_max, NoPd_P_NMR_avg, NoPd_aniso_P_NMR_min, NoPd_aniso_P_NMR_max, NoPd_aniso_P_NMR_avg, NoPd_P_NBO_min, NoPd_P_NBO_max, NoPd_P_NBO_avg, Homo, Lumo, dipole, Pd_NBO, NoPd_Homo, NoPd_Lumo, NoPd_dipole, pol, P_Pd_bond_occ_min, P_Pd_bond_occ_max, P_Pd_bond_occ_avg, P_Pd_bond_eng_min, P_Pd_bond_eng_max, P_Pd_bond_eng_avg, P_Pd_antibond_occ_min, P_Pd_antibond_occ_max, P_Pd_antibond_occ_avg, P_Pd_antibond_eng_min, P_Pd_antibond_eng_max, P_Pd_antibond_eng_avg, P_R_bond_occ_min, P_R_bond_occ_max, P_R_bond_occ_avg, P_R_bond_eng_min, P_R_bond_eng_max, P_R_bond_eng_avg, P_R_antibond_occ_min, P_R_antibond_occ_max, P_R_antibond_occ_avg, P_R_antibond_eng_min, P_R_antibond_eng_max, P_R_antibond_eng_avg, P_RBack_bond_occ_min, P_RBack_bond_occ_max, P_RBack_bond_occ_avg, P_RBack_bond_eng_min, P_RBack_bond_eng_max, P_RBack_bond_eng_avg, P_RBack_antibond_occ_min, P_RBack_antibond_occ_max, P_RBack_antibond_occ_avg, P_RBack_antibond_eng_min, P_RBack_antibond_eng_max, P_RBack_antibond_eng_avg, NoPd_P_LP_occ_min, NoPd_P_LP_occ_max, NoPd_P_LP_occ_avg, NoPd_P_LP_eng_min, NoPd_P_LP_eng_max, NoPd_P_LP_eng_avg, NoPd_P_R_bond_occ_min, NoPd_P_R_bond_occ_max, NoPd_P_R_bond_occ_avg, NoPd_P_R_bond_eng_min, NoPd_P_R_bond_eng_max, NoPd_P_R_bond_eng_avg, NoPd_P_R_antibond_occ_min, NoPd_P_R_antibond_occ_max, NoPd_P_R_antibond_occ_avg, NoPd_P_R_antibond_eng_min, NoPd_P_R_antibond_eng_max, NoPd_P_R_antibond_eng_avg, NoPd_P_RBack_bond_occ_min, NoPd_P_RBack_bond_occ_max, NoPd_P_RBack_bond_occ_avg, NoPd_P_RBack_bond_eng_min, NoPd_P_RBack_bond_eng_max, NoPd_P_RBack_bond_eng_avg, NoPd_P_RBack_antibond_occ_min, NoPd_P_RBack_antibond_occ_max, NoPd_P_RBack_antibond_occ_avg, NoPd_P_RBack_antibond_eng_min, NoPd_P_RBack_antibond_eng_max, NoPd_P_RBack_antibond_eng_avg, NoPd_LP_P_s_min, NoPd_LP_P_s_max, NoPd_LP_P_s_avg, Pd_LP_1_occ, Pd_LP_1_eng, Pd_LP_2_occ, Pd_LP_2_eng, Pd_LP_3_occ, Pd_LP_3_eng, Pd_LP_4_occ, Pd_LP_4_eng, P_R_distance_min, P_R_distance_max, P_R_distance_avg, P1_RBack1/P2_RBack2_distance_min, P1_RBack1/P2_RBack2_distance_max, P1_RBack1/P2_RBack2_distance_avg, Cl-Pd_distance_min, Cl-Pd_distance_max, Cl-Pd_distance_avg, P-Pd_distance_min, P-Pd_distance_max, P-Pd_distance_avg, X_Angle_Sum_min, X_Angle_Sum_max, X_Angle_Sum_avg, angle_Pd_P1_RBack1/Pd_P2_RBack2_min, angle_Pd_P1_RBack1/Pd_P2_RBack2_max, angle_Pd_P1_RBack1/Pd_P2_RBack2_avg, angle_RPPd_min, angle_RPPd_max, angle_RPPd_avg, angle_R1_P1_R2/R3_P2_R4_min, angle_R1_P1_R2/R3_P2_R4_max, angle_R1_P1_R2/R3_P2_R4_avg, angle_RPRBack_min, angle_RPRBack_max, angle_RPRBack_avg, bite_angle, quadrants_3.0_Ang_min, quadrants_3.0_Ang_max, quadrants_3.0_Ang_avg, quadrants_4.0_Ang_min, quadrants_4.0_Ang_max, quadrants_4.0_Ang_avg, quadrants_5.0_Ang_min, quadrants_5.0_Ang_max, quadrants_5.0_Ang_avg, quadrants_6.0_Ang_min, quadrants_6.0_Ang_max, quadrants_6.0_Ang_avg, quadrants_7.0_Ang_min, quadrants_7.0_Ang_max, quadrants_7.0_Ang_avg, octants_3.0_Ang_min, octants_3.0_Ang_max, octants_3.0_Ang_avg, octants_4.0_Ang_min, octants_4.0_Ang_max, octants_4.0_Ang_avg, octants_5.0_Ang_min, octants_5.0_Ang_max, octants_5.0_Ang_avg, octants_6.0_Ang_min, octants_6.0_Ang_max, octants_6.0_Ang_avg, octants_7.0_Ang_min, octants_7.0_Ang_max, octants_7.0_Ang_avg, Vbur%_3.0_Ang, Vbur%_4.0_Ang, Vbur%_5.0_Ang, Vbur%_6.0_Ang, Vbur%_7.0_Ang
+auxiliary exclusion: 11 yield-split ligands and 11 InChIKey-14 values are absent from every auxiliary corpus
+
+Loading weights:   0%|          | 0/207 [00:00<?, ?it/s]
+Loading weights: 100%|##########| 207/207 [00:00<00:00, 8739.01it/s]
+[transformers] [1mMolformerModel LOAD REPORT[0m from: ibm/MoLFormer-XL-both-10pct
+Key                                | Status     |  | 
+-----------------------------------+------------+--+-
+lm_head.transform.LayerNorm.weight | UNEXPECTED |  | 
+lm_head.transform.LayerNorm.bias   | UNEXPECTED |  | 
+lm_head.decoder.weight             | UNEXPECTED |  | 
+lm_head.transform.dense.weight     | UNEXPECTED |  | 
+lm_head.transform.dense.bias       | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+persistent encoder cache: 2,112 requested; 0 encoded; <REPO_ROOT>/data/encoder_cache/molformer_qm_ca.pt
+===== lambda_qm 0.01 | loss = joint: MSE(yield/100) + 0.01 * SUM over sources of each source's mean standardized descriptor MSE =====
+===== split SM_Test1 | lambda_qm 0.01 =====
+===== split SM_Test1 | lambda_qm 0.01 | seed 49 =====
+model.py: mono targets delta = 28 Kraken columns | bis targets min+max+avg + other = 181 columns | run name concerted_matched_mdelta_bmin+max+avg+other
+source train: <REPO_ROOT>/data/splits/SM_Test1/seed49/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_Test1/seed49/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_Test1/seed49/test.csv
+seed 49 | train size: 3888 | val size: 432 | test size: 1440
+QM monophosphine: 1,531 ligands | 28 descriptors | batch 13
+QM bisphosphine: 547 ligands | 181 descriptors | batch 5
+joint training: all 3888 train rows; validation (432 rows) for checkpoint selection
+trainable params: 727,890 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 725.2475 MAE 21.9336 qm_sum 2.0232 | val MSE 390.7540 MAE 15.7829 | 4.6s  <- best
+joint epoch [2] | train MSE 385.5967 MAE 15.6179 qm_sum 2.0081 | val MSE 361.4300 MAE 14.9455 | 3.9s  <- best
+joint epoch [3] | train MSE 352.3099 MAE 14.7110 qm_sum 1.9869 | val MSE 332.2734 MAE 14.4427 | 4.0s  <- best
+joint epoch [4] | train MSE 324.0016 MAE 13.9670 qm_sum 1.9839 | val MSE 300.4588 MAE 13.5257 | 3.9s  <- best
+joint epoch [5] | train MSE 294.4938 MAE 13.2862 qm_sum 1.9398 | val MSE 265.9333 MAE 12.8070 | 3.8s  <- best
+joint epoch [6] | train MSE 273.1579 MAE 12.7803 qm_sum 1.8725 | val MSE 247.9808 MAE 12.2453 | 3.9s  <- best
+joint epoch [7] | train MSE 262.8247 MAE 12.5096 qm_sum 1.7838 | val MSE 241.4885 MAE 11.9554 | 3.7s  <- best
+joint epoch [8] | train MSE 250.4869 MAE 12.0959 qm_sum 1.6968 | val MSE 240.9229 MAE 12.0108 | 3.7s  <- best
+joint epoch [9] | train MSE 247.7678 MAE 12.1626 qm_sum 1.6084 | val MSE 229.3498 MAE 11.8375 | 3.7s  <- best
+joint epoch [10] | train MSE 237.8281 MAE 11.9305 qm_sum 1.5226 | val MSE 220.7946 MAE 11.4353 | 3.8s  <- best
+joint epoch [11] | train MSE 234.7070 MAE 11.7864 qm_sum 1.4626 | val MSE 219.7393 MAE 11.4743 | 4.0s  <- best
+joint epoch [12] | train MSE 229.2632 MAE 11.6288 qm_sum 1.4126 | val MSE 210.2874 MAE 11.2874 | 3.8s  <- best
+joint epoch [13] | train MSE 224.7660 MAE 11.5443 qm_sum 1.3519 | val MSE 204.3392 MAE 11.0924 | 3.7s  <- best
+joint epoch [14] | train MSE 220.5191 MAE 11.3836 qm_sum 1.3381 | val MSE 205.6695 MAE 11.1378 | 3.7s
+joint epoch [15] | train MSE 214.4069 MAE 11.2999 qm_sum 1.3092 | val MSE 197.1537 MAE 10.9754 | 3.8s  <- best
+joint epoch [16] | train MSE 211.0064 MAE 11.0748 qm_sum 1.2634 | val MSE 182.6968 MAE 10.5626 | 3.9s  <- best
+joint epoch [17] | train MSE 208.9240 MAE 11.0690 qm_sum 1.2372 | val MSE 176.5165 MAE 10.0979 | 3.9s  <- best
+joint epoch [18] | train MSE 197.1548 MAE 10.7594 qm_sum 1.2243 | val MSE 171.8693 MAE 10.0319 | 3.9s  <- best
+joint epoch [19] | train MSE 203.4861 MAE 10.9218 qm_sum 1.1938 | val MSE 166.5046 MAE 9.8562 | 3.9s  <- best
+joint epoch [20] | train MSE 198.3518 MAE 10.7668 qm_sum 1.1842 | val MSE 168.6301 MAE 9.8857 | 5.0s
+joint epoch [21] | train MSE 188.8182 MAE 10.4955 qm_sum 1.1442 | val MSE 159.9706 MAE 9.5650 | 4.2s  <- best
+joint epoch [22] | train MSE 191.1448 MAE 10.5440 qm_sum 1.1190 | val MSE 156.1436 MAE 9.5284 | 3.9s  <- best
+joint epoch [23] | train MSE 187.5588 MAE 10.4467 qm_sum 1.1199 | val MSE 156.9849 MAE 9.5761 | 3.8s
+joint epoch [24] | train MSE 190.9035 MAE 10.4835 qm_sum 1.1004 | val MSE 155.8129 MAE 9.4620 | 3.7s  <- best
+joint epoch [25] | train MSE 187.6571 MAE 10.4201 qm_sum 1.0857 | val MSE 151.7477 MAE 9.3368 | 3.8s  <- best
+joint epoch [26] | train MSE 186.5689 MAE 10.2758 qm_sum 1.0552 | val MSE 153.6795 MAE 9.5299 | 3.7s
+joint epoch [27] | train MSE 181.3697 MAE 10.2346 qm_sum 1.0774 | val MSE 145.0096 MAE 9.1796 | 3.7s  <- best
+joint epoch [28] | train MSE 181.2085 MAE 10.2101 qm_sum 1.0349 | val MSE 145.3509 MAE 9.1679 | 3.7s
+joint epoch [29] | train MSE 178.0666 MAE 10.1425 qm_sum 1.0261 | val MSE 150.3836 MAE 9.2891 | 3.7s
+joint epoch [30] | train MSE 179.0563 MAE 10.0403 qm_sum 1.0114 | val MSE 153.1209 MAE 9.4395 | 3.7s
+joint epoch [31] | train MSE 174.9534 MAE 9.9469 qm_sum 1.0013 | val MSE 160.4739 MAE 9.8188 | 3.7s
+joint epoch [32] | train MSE 178.0644 MAE 10.1443 qm_sum 0.9841 | val MSE 159.0502 MAE 9.5666 | 3.7s
+joint epoch [33] | train MSE 176.4126 MAE 10.0247 qm_sum 0.9818 | val MSE 141.7616 MAE 8.8827 | 3.7s  <- best
+joint epoch [34] | train MSE 169.6710 MAE 9.8078 qm_sum 0.9841 | val MSE 152.2555 MAE 9.3608 | 3.8s
+joint epoch [35] | train MSE 166.7697 MAE 9.7118 qm_sum 0.9684 | val MSE 142.3262 MAE 8.8124 | 3.7s
+joint epoch [36] | train MSE 167.8732 MAE 9.7597 qm_sum 0.9417 | val MSE 143.2373 MAE 8.9388 | 3.7s
+joint epoch [37] | train MSE 167.1398 MAE 9.7428 qm_sum 0.9465 | val MSE 139.1252 MAE 8.6774 | 3.7s  <- best
+joint epoch [38] | train MSE 165.0940 MAE 9.5486 qm_sum 0.9291 | val MSE 145.7405 MAE 8.9707 | 4.2s
+joint epoch [39] | train MSE 167.5716 MAE 9.7183 qm_sum 0.9159 | val MSE 140.9156 MAE 8.7978 | 3.9s
+joint epoch [40] | train MSE 163.1065 MAE 9.5116 qm_sum 0.9050 | val MSE 142.5706 MAE 8.7623 | 3.8s
+joint epoch [41] | train MSE 165.0288 MAE 9.6050 qm_sum 0.9018 | val MSE 139.9627 MAE 8.7111 | 3.7s
+joint epoch [42] | train MSE 162.8144 MAE 9.5765 qm_sum 0.8891 | val MSE 132.9739 MAE 8.5544 | 3.9s  <- best
+joint epoch [43] | train MSE 155.5709 MAE 9.3567 qm_sum 0.8837 | val MSE 132.5842 MAE 8.5301 | 3.9s  <- best
+joint epoch [44] | train MSE 153.9425 MAE 9.2710 qm_sum 0.8728 | val MSE 131.1510 MAE 8.5041 | 3.8s  <- best
+joint epoch [45] | train MSE 161.9038 MAE 9.6284 qm_sum 0.8572 | val MSE 134.5299 MAE 8.6176 | 3.7s
+joint epoch [46] | train MSE 154.2671 MAE 9.2896 qm_sum 0.8669 | val MSE 132.7285 MAE 8.4402 | 3.7s
+joint epoch [47] | train MSE 156.5552 MAE 9.3542 qm_sum 0.8585 | val MSE 132.9878 MAE 8.4944 | 3.7s
+joint epoch [48] | train MSE 150.5943 MAE 9.1682 qm_sum 0.8455 | val MSE 129.9891 MAE 8.3811 | 3.7s  <- best
+joint epoch [49] | train MSE 146.2548 MAE 9.0855 qm_sum 0.8382 | val MSE 122.7023 MAE 8.1420 | 3.8s  <- best
+joint epoch [50] | train MSE 153.7276 MAE 9.3265 qm_sum 0.8290 | val MSE 130.3057 MAE 8.4350 | 3.8s
+joint epoch [51] | train MSE 150.6294 MAE 9.1698 qm_sum 0.8322 | val MSE 127.6354 MAE 8.3185 | 3.7s
+joint epoch [52] | train MSE 145.2245 MAE 9.0430 qm_sum 0.8185 | val MSE 127.4282 MAE 8.3327 | 3.7s
+joint epoch [53] | train MSE 147.9365 MAE 9.0906 qm_sum 0.8096 | val MSE 125.8144 MAE 8.2187 | 3.6s
+joint epoch [54] | train MSE 145.2270 MAE 8.9780 qm_sum 0.7993 | val MSE 126.3893 MAE 8.0814 | 3.8s
+joint epoch [55] | train MSE 141.4550 MAE 8.9193 qm_sum 0.8000 | val MSE 128.2877 MAE 8.3173 | 3.7s
+joint epoch [56] | train MSE 143.5525 MAE 8.9518 qm_sum 0.7772 | val MSE 123.4397 MAE 8.1575 | 3.7s
+joint epoch [57] | train MSE 139.5825 MAE 8.8866 qm_sum 0.7771 | val MSE 124.3066 MAE 8.1212 | 3.7s
+joint epoch [58] | train MSE 138.5959 MAE 8.8555 qm_sum 0.7745 | val MSE 118.3596 MAE 8.1159 | 3.7s  <- best
+joint epoch [59] | train MSE 138.7904 MAE 8.7299 qm_sum 0.7628 | val MSE 117.8024 MAE 8.1045 | 3.7s  <- best
+joint epoch [60] | train MSE 138.4706 MAE 8.7621 qm_sum 0.7577 | val MSE 123.4748 MAE 8.1547 | 3.6s
+joint epoch [61] | train MSE 136.2310 MAE 8.7439 qm_sum 0.7441 | val MSE 118.9958 MAE 7.9017 | 3.7s
+joint epoch [62] | train MSE 136.6980 MAE 8.6573 qm_sum 0.7533 | val MSE 116.7921 MAE 7.9620 | 3.6s  <- best
+joint epoch [63] | train MSE 133.9895 MAE 8.6621 qm_sum 0.7357 | val MSE 114.4405 MAE 7.9326 | 3.7s  <- best
+joint epoch [64] | train MSE 139.7559 MAE 8.7734 qm_sum 0.7415 | val MSE 117.7346 MAE 7.9947 | 3.7s
+joint epoch [65] | train MSE 135.1654 MAE 8.6996 qm_sum 0.7326 | val MSE 121.2841 MAE 8.1380 | 3.9s
+joint epoch [66] | train MSE 133.4544 MAE 8.6181 qm_sum 0.7283 | val MSE 116.4851 MAE 7.8716 | 4.1s
+joint epoch [67] | train MSE 129.1028 MAE 8.4660 qm_sum 0.7160 | val MSE 115.2458 MAE 7.8737 | 4.0s
+joint epoch [68] | train MSE 136.0157 MAE 8.7195 qm_sum 0.7081 | val MSE 114.1697 MAE 7.8153 | 4.2s  <- best
+joint epoch [69] | train MSE 131.3236 MAE 8.5769 qm_sum 0.7166 | val MSE 111.6921 MAE 7.6959 | 3.9s  <- best
+joint epoch [70] | train MSE 126.2340 MAE 8.4131 qm_sum 0.6988 | val MSE 107.7682 MAE 7.6385 | 3.7s  <- best
+joint epoch [71] | train MSE 133.2681 MAE 8.6602 qm_sum 0.7017 | val MSE 113.3488 MAE 7.6881 | 3.7s
+joint epoch [72] | train MSE 127.9328 MAE 8.3941 qm_sum 0.7001 | val MSE 121.2186 MAE 7.9963 | 3.8s
+joint epoch [73] | train MSE 130.3198 MAE 8.4536 qm_sum 0.6851 | val MSE 110.4079 MAE 7.7290 | 3.7s
+joint epoch [74] | train MSE 127.3106 MAE 8.3767 qm_sum 0.6788 | val MSE 112.4266 MAE 7.6622 | 3.7s
+joint epoch [75] | train MSE 125.3363 MAE 8.2677 qm_sum 0.6732 | val MSE 108.4772 MAE 7.5760 | 3.7s
+joint epoch [76] | train MSE 126.0605 MAE 8.4575 qm_sum 0.6748 | val MSE 109.1195 MAE 7.6661 | 3.7s
+joint epoch [77] | train MSE 121.9987 MAE 8.1682 qm_sum 0.6694 | val MSE 105.1899 MAE 7.5494 | 3.7s  <- best
+joint epoch [78] | train MSE 127.6006 MAE 8.3313 qm_sum 0.6664 | val MSE 112.4366 MAE 7.7056 | 3.8s
+joint epoch [79] | train MSE 125.0526 MAE 8.3080 qm_sum 0.6534 | val MSE 109.8289 MAE 7.6277 | 3.7s
+joint epoch [80] | train MSE 120.5758 MAE 8.1227 qm_sum 0.6582 | val MSE 110.2149 MAE 7.5965 | 3.9s
+joint epoch [81] | train MSE 118.5470 MAE 8.0560 qm_sum 0.6584 | val MSE 109.9517 MAE 7.5734 | 4.0s
+joint epoch [82] | train MSE 117.7362 MAE 8.0026 qm_sum 0.6473 | val MSE 106.1057 MAE 7.3967 | 3.8s
+joint epoch [83] | train MSE 113.6396 MAE 7.9396 qm_sum 0.6515 | val MSE 113.5937 MAE 7.6996 | 3.7s
+joint epoch [84] | train MSE 119.4275 MAE 8.0757 qm_sum 0.6536 | val MSE 108.5363 MAE 7.5327 | 3.7s
+joint epoch [85] | train MSE 116.4097 MAE 7.9869 qm_sum 0.6392 | val MSE 108.3652 MAE 7.5591 | 3.7s
+joint epoch [86] | train MSE 117.9874 MAE 8.0561 qm_sum 0.6469 | val MSE 109.5051 MAE 7.5766 | 3.7s
+joint epoch [87] | train MSE 119.8437 MAE 8.0998 qm_sum 0.6382 | val MSE 105.1869 MAE 7.4110 | 3.7s  <- best
+joint epoch [88] | train MSE 118.1793 MAE 8.0334 qm_sum 0.6221 | val MSE 108.8649 MAE 7.5015 | 3.7s
+joint epoch [89] | train MSE 118.9161 MAE 8.1451 qm_sum 0.6274 | val MSE 110.1804 MAE 7.5446 | 3.8s
+joint epoch [90] | train MSE 117.9861 MAE 7.9788 qm_sum 0.6278 | val MSE 109.9394 MAE 7.4876 | 3.7s
+joint epoch [91] | train MSE 111.3627 MAE 7.8616 qm_sum 0.6182 | val MSE 105.9411 MAE 7.3753 | 3.7s
+joint epoch [92] | train MSE 116.7020 MAE 7.9895 qm_sum 0.6154 | val MSE 108.5445 MAE 7.4939 | 3.8s
+joint epoch [93] | train MSE 114.0928 MAE 7.8052 qm_sum 0.6238 | val MSE 106.4775 MAE 7.4311 | 3.7s
+joint epoch [94] | train MSE 111.6619 MAE 7.8349 qm_sum 0.6109 | val MSE 110.8723 MAE 7.5500 | 3.7s
+joint epoch [95] | train MSE 112.9671 MAE 7.8847 qm_sum 0.6068 | val MSE 107.5461 MAE 7.4360 | 3.7s
+joint epoch [96] | train MSE 111.5095 MAE 7.7731 qm_sum 0.5969 | val MSE 107.9850 MAE 7.4789 | 3.7s
+joint epoch [97] | train MSE 113.4201 MAE 7.8629 qm_sum 0.5902 | val MSE 111.2985 MAE 7.5249 | 3.7s
+joint epoch [98] | train MSE 111.8613 MAE 7.8567 qm_sum 0.5950 | val MSE 106.2100 MAE 7.3781 | 4.2s
+joint epoch [99] | train MSE 109.1852 MAE 7.7026 qm_sum 0.5934 | val MSE 104.9122 MAE 7.2819 | 4.1s  <- best
+joint epoch [100] | train MSE 110.9362 MAE 7.8543 qm_sum 0.6003 | val MSE 105.4442 MAE 7.3139 | 4.0s
+best val MSE: 104.9122
+using in-memory best weights
+test  R2 0.6174 | RMSE 18.5601 | MAE 13.8220
+test by ligand:
+  AmPhos         n= 480  R2 0.7417 | RMSE 15.1722 | MAE 11.0457
+  CataCXium A    n= 480  R2 0.5749 | RMSE 19.0316 | MAE 14.1828
+  Xantphos       n= 480  R2 -0.5150 | RMSE 21.0007 | MAE 16.2376
+saved test predictions: <REPO_ROOT>/predictions/concerted_matched/public/lam0.01/SM_Test1_s49.npz (n=1440, R2 0.6174)
+===== SM_Test1 | lambda_qm 0.01 per-seed summary =====
+seed 49
+  test yield  R2 0.6174 | RMSE 18.5601 | MAE 13.8220
+===== SM_Test1 | lambda_qm 0.01 mean ± std over 1 seeds =====
+test yield  R2 0.6174 ± nan | RMSE 18.5601 ± nan | MAE 13.8220 ± nan
+===== split SM_Test2 | lambda_qm 0.01 =====
+===== split SM_Test2 | lambda_qm 0.01 | seed 49 =====
+model.py: mono targets delta = 28 Kraken columns | bis targets min+max+avg + other = 181 columns | run name concerted_matched_mdelta_bmin+max+avg+other
+source train: <REPO_ROOT>/data/splits/SM_Test2/seed49/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_Test2/seed49/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_Test2/seed49/test.csv
+seed 49 | train size: 3888 | val size: 432 | test size: 1440
+QM monophosphine: 1,531 ligands | 28 descriptors | batch 13
+QM bisphosphine: 547 ligands | 181 descriptors | batch 5
+joint training: all 3888 train rows; validation (432 rows) for checkpoint selection
+trainable params: 727,890 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 680.7929 MAE 20.9561 qm_sum 2.0216 | val MSE 399.5815 MAE 16.5314 | 4.3s  <- best
+joint epoch [2] | train MSE 374.0309 MAE 15.4887 qm_sum 2.0050 | val MSE 368.0541 MAE 15.5805 | 4.1s  <- best
+joint epoch [3] | train MSE 351.2204 MAE 14.6830 qm_sum 1.9812 | val MSE 332.8533 MAE 14.2835 | 4.0s  <- best
+joint epoch [4] | train MSE 321.7872 MAE 13.8530 qm_sum 1.9787 | val MSE 302.2036 MAE 13.2877 | 4.0s  <- best
+joint epoch [5] | train MSE 292.6205 MAE 13.2182 qm_sum 1.9389 | val MSE 281.7349 MAE 12.8815 | 3.9s  <- best
+joint epoch [6] | train MSE 279.9033 MAE 12.8136 qm_sum 1.8815 | val MSE 258.6375 MAE 12.3716 | 4.0s  <- best
+joint epoch [7] | train MSE 267.3201 MAE 12.5371 qm_sum 1.8070 | val MSE 242.5126 MAE 11.8850 | 4.0s  <- best
+joint epoch [8] | train MSE 250.9628 MAE 12.1478 qm_sum 1.7081 | val MSE 223.1417 MAE 11.5186 | 4.1s  <- best
+joint epoch [9] | train MSE 241.1384 MAE 11.9436 qm_sum 1.5985 | val MSE 208.4874 MAE 11.1534 | 4.0s  <- best
+joint epoch [10] | train MSE 240.3860 MAE 11.9159 qm_sum 1.5105 | val MSE 204.1752 MAE 10.9703 | 4.2s  <- best
+joint epoch [11] | train MSE 238.9619 MAE 11.8217 qm_sum 1.4469 | val MSE 208.5823 MAE 11.0636 | 4.4s
+joint epoch [12] | train MSE 225.1367 MAE 11.3992 qm_sum 1.4020 | val MSE 185.0256 MAE 10.4810 | 4.1s  <- best
+joint epoch [13] | train MSE 227.0976 MAE 11.4920 qm_sum 1.3466 | val MSE 191.4865 MAE 10.7741 | 3.9s
+joint epoch [14] | train MSE 219.2357 MAE 11.2273 qm_sum 1.3420 | val MSE 198.1945 MAE 10.7401 | 3.9s
+joint epoch [15] | train MSE 210.8919 MAE 11.0824 qm_sum 1.3138 | val MSE 179.7401 MAE 10.3819 | 3.8s  <- best
+joint epoch [16] | train MSE 211.3994 MAE 10.9797 qm_sum 1.2681 | val MSE 181.3192 MAE 10.2658 | 3.9s
+joint epoch [17] | train MSE 211.1640 MAE 11.0125 qm_sum 1.2453 | val MSE 169.5807 MAE 10.0355 | 3.9s  <- best
+joint epoch [18] | train MSE 205.7957 MAE 10.8386 qm_sum 1.2341 | val MSE 167.9405 MAE 9.9693 | 3.8s  <- best
+joint epoch [19] | train MSE 203.7080 MAE 10.8164 qm_sum 1.1962 | val MSE 169.1416 MAE 9.9806 | 3.8s
+joint epoch [20] | train MSE 203.5080 MAE 10.7957 qm_sum 1.1999 | val MSE 164.6333 MAE 9.7718 | 3.8s  <- best
+joint epoch [21] | train MSE 195.1624 MAE 10.5260 qm_sum 1.1607 | val MSE 165.6969 MAE 9.7587 | 3.7s
+joint epoch [22] | train MSE 186.7544 MAE 10.3028 qm_sum 1.1322 | val MSE 158.0074 MAE 9.5896 | 3.8s  <- best
+joint epoch [23] | train MSE 187.8240 MAE 10.3467 qm_sum 1.1343 | val MSE 150.0620 MAE 9.2805 | 3.8s  <- best
+joint epoch [24] | train MSE 188.2346 MAE 10.2040 qm_sum 1.1247 | val MSE 154.4248 MAE 9.4177 | 3.8s
+joint epoch [25] | train MSE 183.3037 MAE 10.1557 qm_sum 1.1082 | val MSE 153.6453 MAE 9.4663 | 3.7s
+joint epoch [26] | train MSE 184.2418 MAE 10.2142 qm_sum 1.0789 | val MSE 148.5886 MAE 9.3309 | 3.8s  <- best
+joint epoch [27] | train MSE 179.0020 MAE 10.0945 qm_sum 1.1039 | val MSE 148.5403 MAE 9.0986 | 3.7s  <- best
+joint epoch [28] | train MSE 178.1025 MAE 10.0075 qm_sum 1.0603 | val MSE 133.2695 MAE 8.6851 | 3.8s  <- best
+joint epoch [29] | train MSE 169.0423 MAE 9.8104 qm_sum 1.0512 | val MSE 135.2588 MAE 8.6515 | 3.9s
+joint epoch [30] | train MSE 173.9744 MAE 9.8977 qm_sum 1.0365 | val MSE 143.1399 MAE 8.8589 | 3.8s
+joint epoch [31] | train MSE 171.7620 MAE 9.8943 qm_sum 1.0307 | val MSE 136.9788 MAE 8.7400 | 3.8s
+joint epoch [32] | train MSE 164.0425 MAE 9.6519 qm_sum 1.0153 | val MSE 135.3796 MAE 8.6832 | 3.8s
+joint epoch [33] | train MSE 165.2814 MAE 9.6138 qm_sum 1.0124 | val MSE 126.4089 MAE 8.3560 | 4.0s  <- best
+joint epoch [34] | train MSE 161.8534 MAE 9.5398 qm_sum 1.0156 | val MSE 127.4336 MAE 8.4876 | 3.9s
+joint epoch [35] | train MSE 161.1578 MAE 9.4864 qm_sum 0.9994 | val MSE 129.2731 MAE 8.2867 | 4.0s
+joint epoch [36] | train MSE 158.3045 MAE 9.4393 qm_sum 0.9696 | val MSE 131.6569 MAE 8.5431 | 4.0s
+joint epoch [37] | train MSE 163.0065 MAE 9.4766 qm_sum 0.9742 | val MSE 125.2678 MAE 8.2353 | 4.3s  <- best
+joint epoch [38] | train MSE 155.9203 MAE 9.3242 qm_sum 0.9491 | val MSE 133.1925 MAE 8.5369 | 4.7s
+joint epoch [39] | train MSE 156.7179 MAE 9.3156 qm_sum 0.9406 | val MSE 126.8661 MAE 8.3983 | 4.2s
+joint epoch [40] | train MSE 154.8656 MAE 9.2677 qm_sum 0.9259 | val MSE 127.3374 MAE 8.4424 | 3.8s
+joint epoch [41] | train MSE 154.8107 MAE 9.3423 qm_sum 0.9220 | val MSE 116.9877 MAE 7.9075 | 3.8s  <- best
+joint epoch [42] | train MSE 152.1244 MAE 9.2388 qm_sum 0.9097 | val MSE 123.6982 MAE 8.2152 | 3.8s
+joint epoch [43] | train MSE 150.3055 MAE 9.2019 qm_sum 0.9019 | val MSE 119.5211 MAE 8.1041 | 3.9s
+joint epoch [44] | train MSE 150.2881 MAE 9.1284 qm_sum 0.8878 | val MSE 128.4417 MAE 8.3434 | 3.7s
+joint epoch [45] | train MSE 148.7991 MAE 9.0988 qm_sum 0.8688 | val MSE 115.8926 MAE 7.8820 | 3.7s  <- best
+joint epoch [46] | train MSE 146.5438 MAE 9.0713 qm_sum 0.8864 | val MSE 114.5194 MAE 7.8339 | 3.7s  <- best
+joint epoch [47] | train MSE 147.9804 MAE 8.9883 qm_sum 0.8751 | val MSE 113.5407 MAE 7.7353 | 3.7s  <- best
+joint epoch [48] | train MSE 143.4450 MAE 8.9317 qm_sum 0.8662 | val MSE 116.6815 MAE 7.6670 | 3.7s
+joint epoch [49] | train MSE 141.7757 MAE 8.8615 qm_sum 0.8518 | val MSE 110.4414 MAE 7.6137 | 3.7s  <- best
+joint epoch [50] | train MSE 144.2524 MAE 8.9975 qm_sum 0.8464 | val MSE 115.0398 MAE 7.9409 | 3.7s
+joint epoch [51] | train MSE 137.9545 MAE 8.7556 qm_sum 0.8373 | val MSE 110.0610 MAE 7.6346 | 3.7s  <- best
+joint epoch [52] | train MSE 142.5233 MAE 8.9029 qm_sum 0.8260 | val MSE 108.2622 MAE 7.5492 | 3.8s  <- best
+joint epoch [53] | train MSE 140.6162 MAE 8.8862 qm_sum 0.8189 | val MSE 104.2654 MAE 7.1957 | 3.7s  <- best
+joint epoch [54] | train MSE 138.8388 MAE 8.7287 qm_sum 0.8111 | val MSE 106.2274 MAE 7.4450 | 3.8s
+joint epoch [55] | train MSE 138.2044 MAE 8.7289 qm_sum 0.8115 | val MSE 109.6941 MAE 7.5127 | 3.7s
+joint epoch [56] | train MSE 135.0230 MAE 8.6404 qm_sum 0.7915 | val MSE 111.8671 MAE 7.5876 | 3.7s
+joint epoch [57] | train MSE 133.6668 MAE 8.6169 qm_sum 0.7863 | val MSE 105.4912 MAE 7.3847 | 3.7s
+joint epoch [58] | train MSE 136.6730 MAE 8.6687 qm_sum 0.7878 | val MSE 109.2975 MAE 7.6804 | 3.8s
+joint epoch [59] | train MSE 135.1299 MAE 8.6157 qm_sum 0.7753 | val MSE 105.3251 MAE 7.3929 | 3.7s
+joint epoch [60] | train MSE 130.2935 MAE 8.5283 qm_sum 0.7643 | val MSE 105.8629 MAE 7.3431 | 3.8s
+joint epoch [61] | train MSE 131.7430 MAE 8.5152 qm_sum 0.7489 | val MSE 109.5778 MAE 7.4929 | 3.7s
+joint epoch [62] | train MSE 130.8824 MAE 8.5165 qm_sum 0.7626 | val MSE 105.1969 MAE 7.4841 | 3.8s
+joint epoch [63] | train MSE 131.6048 MAE 8.4979 qm_sum 0.7489 | val MSE 104.6065 MAE 7.1990 | 3.7s
+joint epoch [64] | train MSE 131.0664 MAE 8.5271 qm_sum 0.7472 | val MSE 108.3591 MAE 7.5800 | 3.7s
+joint epoch [65] | train MSE 128.4333 MAE 8.4609 qm_sum 0.7410 | val MSE 104.4240 MAE 7.2266 | 3.8s
+joint epoch [66] | train MSE 135.7720 MAE 8.6541 qm_sum 0.7395 | val MSE 107.6235 MAE 7.4912 | 3.7s
+joint epoch [67] | train MSE 129.0563 MAE 8.4795 qm_sum 0.7267 | val MSE 108.3569 MAE 7.5549 | 4.1s
+joint epoch [68] | train MSE 130.6925 MAE 8.5126 qm_sum 0.7128 | val MSE 105.0357 MAE 7.3444 | 3.9s
+joint epoch [69] | train MSE 128.9114 MAE 8.4578 qm_sum 0.7290 | val MSE 103.6412 MAE 7.2332 | 3.8s  <- best
+joint epoch [70] | train MSE 127.6833 MAE 8.3483 qm_sum 0.7042 | val MSE 103.6445 MAE 7.2214 | 3.8s
+joint epoch [71] | train MSE 127.1894 MAE 8.3722 qm_sum 0.7098 | val MSE 103.8628 MAE 7.1558 | 3.8s
+joint epoch [72] | train MSE 124.1867 MAE 8.1940 qm_sum 0.6996 | val MSE 104.2048 MAE 7.2702 | 3.8s
+joint epoch [73] | train MSE 124.5697 MAE 8.2989 qm_sum 0.6890 | val MSE 105.2005 MAE 7.2801 | 3.7s
+joint epoch [74] | train MSE 119.5075 MAE 8.1499 qm_sum 0.6853 | val MSE 106.5567 MAE 7.4049 | 4.1s
+joint epoch [75] | train MSE 120.7127 MAE 8.0811 qm_sum 0.6850 | val MSE 105.9812 MAE 7.2758 | 4.0s
+joint epoch [76] | train MSE 120.9560 MAE 8.1477 qm_sum 0.6843 | val MSE 103.8092 MAE 7.2320 | 4.0s
+joint epoch [77] | train MSE 124.8010 MAE 8.2584 qm_sum 0.6730 | val MSE 104.9078 MAE 7.1387 | 4.1s
+joint epoch [78] | train MSE 117.5265 MAE 8.0446 qm_sum 0.6719 | val MSE 114.5188 MAE 7.6613 | 4.1s
+joint epoch [79] | train MSE 115.8596 MAE 7.9796 qm_sum 0.6597 | val MSE 109.5829 MAE 7.4502 | 4.4s
+joint epoch [80] | train MSE 117.5159 MAE 8.0096 qm_sum 0.6626 | val MSE 106.8980 MAE 7.3370 | 4.4s
+joint epoch [81] | train MSE 115.1565 MAE 7.9445 qm_sum 0.6642 | val MSE 110.5806 MAE 7.3862 | 3.9s
+joint epoch [82] | train MSE 118.8175 MAE 8.0409 qm_sum 0.6525 | val MSE 101.5121 MAE 7.0895 | 3.8s  <- best
+joint epoch [83] | train MSE 115.0580 MAE 7.9354 qm_sum 0.6566 | val MSE 99.3339 MAE 6.9806 | 3.7s  <- best
+joint epoch [84] | train MSE 110.8377 MAE 7.8134 qm_sum 0.6565 | val MSE 103.8999 MAE 7.0649 | 3.8s
+joint epoch [85] | train MSE 117.0820 MAE 8.0793 qm_sum 0.6433 | val MSE 102.1882 MAE 7.1188 | 3.7s
+joint epoch [86] | train MSE 115.7285 MAE 7.8962 qm_sum 0.6502 | val MSE 103.2037 MAE 6.9429 | 3.8s
+joint epoch [87] | train MSE 113.2236 MAE 7.8716 qm_sum 0.6380 | val MSE 104.8137 MAE 7.2100 | 3.7s
+joint epoch [88] | train MSE 111.5772 MAE 7.8555 qm_sum 0.6264 | val MSE 107.6362 MAE 7.1079 | 3.7s
+joint epoch [89] | train MSE 112.4577 MAE 7.8600 qm_sum 0.6262 | val MSE 106.2567 MAE 7.1860 | 3.9s
+joint epoch [90] | train MSE 110.4429 MAE 7.7634 qm_sum 0.6247 | val MSE 107.6318 MAE 7.3065 | 3.9s
+joint epoch [91] | train MSE 118.9929 MAE 8.0321 qm_sum 0.6195 | val MSE 103.5104 MAE 7.0926 | 3.9s
+joint epoch [92] | train MSE 108.5479 MAE 7.7565 qm_sum 0.6154 | val MSE 101.5094 MAE 6.9426 | 4.0s
+joint epoch [93] | train MSE 110.4030 MAE 7.7583 qm_sum 0.6272 | val MSE 106.3188 MAE 7.1091 | 4.2s
+joint epoch [94] | train MSE 110.0425 MAE 7.7627 qm_sum 0.6127 | val MSE 111.4338 MAE 7.1686 | 4.2s
+joint epoch [95] | train MSE 113.6826 MAE 7.8628 qm_sum 0.6156 | val MSE 107.0648 MAE 7.2179 | 3.8s
+joint epoch [96] | train MSE 105.5830 MAE 7.5527 qm_sum 0.5981 | val MSE 107.3320 MAE 7.0582 | 3.8s
+joint epoch [97] | train MSE 107.5044 MAE 7.6725 qm_sum 0.5954 | val MSE 105.3362 MAE 7.0489 | 3.8s
+joint epoch [98] | train MSE 108.5950 MAE 7.7098 qm_sum 0.5959 | val MSE 103.8704 MAE 7.0448 | 4.1s
+joint epoch [99] | train MSE 107.1807 MAE 7.6310 qm_sum 0.5966 | val MSE 105.6275 MAE 7.1108 | 4.3s
+joint epoch [100] | train MSE 105.7672 MAE 7.6081 qm_sum 0.6017 | val MSE 102.2787 MAE 7.0637 | 4.1s
+best val MSE: 99.3339
+using in-memory best weights
+test  R2 0.4994 | RMSE 20.8128 | MAE 15.0273
+test by ligand:
+  P(Cy)3         n= 480  R2 0.6481 | RMSE 16.8257 | MAE 12.4081
+  P(Ph)3         n= 480  R2 0.2010 | RMSE 28.1744 | MAE 21.7312
+  P(o-Tol)3      n= 480  R2 0.6822 | RMSE 14.9202 | MAE 10.9425
+saved test predictions: <REPO_ROOT>/predictions/concerted_matched/public/lam0.01/SM_Test2_s49.npz (n=1440, R2 0.4994)
+===== SM_Test2 | lambda_qm 0.01 per-seed summary =====
+seed 49
+  test yield  R2 0.4994 | RMSE 20.8128 | MAE 15.0273
+===== SM_Test2 | lambda_qm 0.01 mean ± std over 1 seeds =====
+test yield  R2 0.4994 ± nan | RMSE 20.8128 ± nan | MAE 15.0273 ± nan
+===== split SM_Test3 | lambda_qm 0.01 =====
+===== split SM_Test3 | lambda_qm 0.01 | seed 49 =====
+model.py: mono targets delta = 28 Kraken columns | bis targets min+max+avg + other = 181 columns | run name concerted_matched_mdelta_bmin+max+avg+other
+source train: <REPO_ROOT>/data/splits/SM_Test3/seed49/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_Test3/seed49/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_Test3/seed49/test.csv
+seed 49 | train size: 3888 | val size: 432 | test size: 1440
+QM monophosphine: 1,531 ligands | 28 descriptors | batch 13
+QM bisphosphine: 547 ligands | 181 descriptors | batch 5
+joint training: all 3888 train rows; validation (432 rows) for checkpoint selection
+trainable params: 727,890 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 743.9852 MAE 22.1153 qm_sum 2.0237 | val MSE 367.0501 MAE 15.8149 | 4.2s  <- best
+joint epoch [2] | train MSE 387.7255 MAE 15.7437 qm_sum 2.0072 | val MSE 337.7607 MAE 14.6392 | 4.2s  <- best
+joint epoch [3] | train MSE 350.1595 MAE 14.6075 qm_sum 1.9723 | val MSE 302.1229 MAE 13.6791 | 4.2s  <- best
+joint epoch [4] | train MSE 314.7696 MAE 13.7604 qm_sum 1.9375 | val MSE 261.2706 MAE 12.7096 | 4.0s  <- best
+joint epoch [5] | train MSE 285.7030 MAE 13.0292 qm_sum 1.8521 | val MSE 241.7863 MAE 12.1411 | 3.7s  <- best
+joint epoch [6] | train MSE 265.3357 MAE 12.5294 qm_sum 1.7598 | val MSE 226.6759 MAE 11.6795 | 3.8s  <- best
+joint epoch [7] | train MSE 258.0331 MAE 12.3637 qm_sum 1.6787 | val MSE 222.5214 MAE 11.5707 | 3.7s  <- best
+joint epoch [8] | train MSE 246.6381 MAE 11.9394 qm_sum 1.6174 | val MSE 227.9016 MAE 11.6055 | 3.8s
+joint epoch [9] | train MSE 242.2940 MAE 11.9013 qm_sum 1.5532 | val MSE 205.5693 MAE 10.9356 | 3.8s  <- best
+joint epoch [10] | train MSE 240.4027 MAE 11.7990 qm_sum 1.4809 | val MSE 204.0600 MAE 10.8765 | 3.8s  <- best
+joint epoch [11] | train MSE 234.3699 MAE 11.6820 qm_sum 1.4232 | val MSE 210.1130 MAE 11.1370 | 3.7s
+joint epoch [12] | train MSE 226.9011 MAE 11.4094 qm_sum 1.3747 | val MSE 201.4556 MAE 10.8269 | 3.8s  <- best
+joint epoch [13] | train MSE 219.5802 MAE 11.2300 qm_sum 1.3136 | val MSE 208.3349 MAE 11.0572 | 4.2s
+joint epoch [14] | train MSE 214.1316 MAE 11.1513 qm_sum 1.3036 | val MSE 196.4617 MAE 10.5456 | 4.0s  <- best
+joint epoch [15] | train MSE 215.1467 MAE 11.1870 qm_sum 1.2679 | val MSE 191.0932 MAE 10.3978 | 4.1s  <- best
+joint epoch [16] | train MSE 209.1472 MAE 11.0055 qm_sum 1.2245 | val MSE 181.3334 MAE 10.1649 | 4.3s  <- best
+joint epoch [17] | train MSE 201.1791 MAE 10.7652 qm_sum 1.2012 | val MSE 175.8288 MAE 9.9011 | 4.2s  <- best
+joint epoch [18] | train MSE 191.4166 MAE 10.5013 qm_sum 1.1888 | val MSE 176.3380 MAE 9.9086 | 4.1s
+joint epoch [19] | train MSE 194.1109 MAE 10.5712 qm_sum 1.1644 | val MSE 170.4032 MAE 9.8442 | 3.9s  <- best
+joint epoch [20] | train MSE 197.5760 MAE 10.7048 qm_sum 1.1560 | val MSE 167.4937 MAE 9.7124 | 3.9s  <- best
+joint epoch [21] | train MSE 190.3280 MAE 10.3839 qm_sum 1.1134 | val MSE 168.6889 MAE 9.8636 | 3.8s
+joint epoch [22] | train MSE 184.0119 MAE 10.2854 qm_sum 1.0873 | val MSE 165.0239 MAE 9.6241 | 4.0s  <- best
+joint epoch [23] | train MSE 181.5479 MAE 10.2434 qm_sum 1.0822 | val MSE 161.6430 MAE 9.4538 | 4.1s  <- best
+joint epoch [24] | train MSE 178.8555 MAE 10.0637 qm_sum 1.0667 | val MSE 160.7048 MAE 9.6223 | 4.3s  <- best
+joint epoch [25] | train MSE 175.7605 MAE 10.0310 qm_sum 1.0575 | val MSE 153.2928 MAE 9.3437 | 4.8s  <- best
+joint epoch [26] | train MSE 173.9474 MAE 9.8990 qm_sum 1.0310 | val MSE 149.7087 MAE 9.1724 | 4.1s  <- best
+joint epoch [27] | train MSE 175.5207 MAE 10.0053 qm_sum 1.0482 | val MSE 154.1705 MAE 9.2320 | 3.9s
+joint epoch [28] | train MSE 166.1549 MAE 9.7273 qm_sum 1.0090 | val MSE 142.7348 MAE 8.9101 | 3.9s  <- best
+joint epoch [29] | train MSE 160.7010 MAE 9.6056 qm_sum 0.9987 | val MSE 141.8403 MAE 8.8333 | 3.9s  <- best
+joint epoch [30] | train MSE 166.4883 MAE 9.6735 qm_sum 0.9794 | val MSE 148.1129 MAE 9.0744 | 3.9s
+joint epoch [31] | train MSE 164.8508 MAE 9.6817 qm_sum 0.9793 | val MSE 146.7381 MAE 9.0502 | 3.9s
+joint epoch [32] | train MSE 161.9072 MAE 9.5743 qm_sum 0.9598 | val MSE 143.3198 MAE 9.0269 | 3.8s
+joint epoch [33] | train MSE 161.9034 MAE 9.5470 qm_sum 0.9548 | val MSE 144.4368 MAE 8.8582 | 3.8s
+joint epoch [34] | train MSE 154.9801 MAE 9.3320 qm_sum 0.9555 | val MSE 146.1105 MAE 9.0231 | 3.8s
+joint epoch [35] | train MSE 150.8028 MAE 9.2306 qm_sum 0.9405 | val MSE 137.1759 MAE 8.6020 | 3.8s  <- best
+joint epoch [36] | train MSE 153.1960 MAE 9.3553 qm_sum 0.9217 | val MSE 146.5912 MAE 9.0543 | 3.8s
+joint epoch [37] | train MSE 148.2896 MAE 9.0996 qm_sum 0.9262 | val MSE 127.6566 MAE 8.3101 | 3.8s  <- best
+joint epoch [38] | train MSE 147.1642 MAE 9.0898 qm_sum 0.9069 | val MSE 136.5823 MAE 8.6233 | 3.8s
+joint epoch [39] | train MSE 146.2192 MAE 9.0874 qm_sum 0.8973 | val MSE 128.9256 MAE 8.1531 | 4.0s
+joint epoch [40] | train MSE 143.9003 MAE 9.0607 qm_sum 0.8817 | val MSE 130.8202 MAE 8.2399 | 4.0s
+joint epoch [41] | train MSE 144.8266 MAE 8.9853 qm_sum 0.8854 | val MSE 124.9120 MAE 7.9294 | 4.1s  <- best
+joint epoch [42] | train MSE 140.1379 MAE 8.9025 qm_sum 0.8700 | val MSE 123.6854 MAE 8.0311 | 4.1s  <- best
+joint epoch [43] | train MSE 140.3046 MAE 8.8983 qm_sum 0.8613 | val MSE 128.5012 MAE 8.2024 | 4.0s
+joint epoch [44] | train MSE 137.8959 MAE 8.7435 qm_sum 0.8523 | val MSE 122.5636 MAE 7.9297 | 4.0s  <- best
+joint epoch [45] | train MSE 136.5964 MAE 8.8506 qm_sum 0.8351 | val MSE 132.7576 MAE 8.3688 | 4.0s
+joint epoch [46] | train MSE 131.5020 MAE 8.6306 qm_sum 0.8520 | val MSE 120.1093 MAE 7.8827 | 4.1s  <- best
+joint epoch [47] | train MSE 132.0423 MAE 8.5419 qm_sum 0.8366 | val MSE 125.8291 MAE 8.0714 | 4.1s
+joint epoch [48] | train MSE 131.4074 MAE 8.5949 qm_sum 0.8258 | val MSE 117.7502 MAE 7.7419 | 4.2s  <- best
+joint epoch [49] | train MSE 128.6609 MAE 8.4398 qm_sum 0.8159 | val MSE 120.0131 MAE 7.8000 | 4.7s
+joint epoch [50] | train MSE 131.0836 MAE 8.5218 qm_sum 0.8163 | val MSE 112.6426 MAE 7.5258 | 4.4s  <- best
+joint epoch [51] | train MSE 128.1651 MAE 8.4789 qm_sum 0.8122 | val MSE 118.9138 MAE 7.8139 | 4.2s
+joint epoch [52] | train MSE 129.4878 MAE 8.5079 qm_sum 0.7969 | val MSE 112.8297 MAE 7.4908 | 3.9s
+joint epoch [53] | train MSE 130.8101 MAE 8.5984 qm_sum 0.7961 | val MSE 113.4217 MAE 7.4075 | 3.8s
+joint epoch [54] | train MSE 127.3668 MAE 8.3644 qm_sum 0.7889 | val MSE 113.4247 MAE 7.5580 | 3.8s
+joint epoch [55] | train MSE 122.3232 MAE 8.2369 qm_sum 0.7824 | val MSE 116.6210 MAE 7.6472 | 3.9s
+joint epoch [56] | train MSE 123.8702 MAE 8.1878 qm_sum 0.7679 | val MSE 115.1144 MAE 7.5268 | 4.4s
+joint epoch [57] | train MSE 124.9116 MAE 8.3036 qm_sum 0.7580 | val MSE 108.5651 MAE 7.2919 | 3.9s  <- best
+joint epoch [58] | train MSE 123.7476 MAE 8.2888 qm_sum 0.7663 | val MSE 119.0275 MAE 7.7869 | 3.7s
+joint epoch [59] | train MSE 119.2392 MAE 8.0911 qm_sum 0.7491 | val MSE 112.2884 MAE 7.4224 | 3.7s
+joint epoch [60] | train MSE 123.1320 MAE 8.1773 qm_sum 0.7431 | val MSE 111.5500 MAE 7.4611 | 3.7s
+joint epoch [61] | train MSE 120.5052 MAE 8.2207 qm_sum 0.7283 | val MSE 115.2352 MAE 7.5997 | 3.8s
+joint epoch [62] | train MSE 122.1313 MAE 8.1848 qm_sum 0.7462 | val MSE 109.1521 MAE 7.3354 | 3.7s
+joint epoch [63] | train MSE 117.5541 MAE 8.0605 qm_sum 0.7320 | val MSE 116.2928 MAE 7.5687 | 3.8s
+joint epoch [64] | train MSE 120.4516 MAE 8.1988 qm_sum 0.7288 | val MSE 113.7067 MAE 7.4530 | 3.8s
+joint epoch [65] | train MSE 117.8144 MAE 8.0940 qm_sum 0.7204 | val MSE 116.0057 MAE 7.5660 | 4.2s
+joint epoch [66] | train MSE 117.7350 MAE 8.0542 qm_sum 0.7216 | val MSE 107.8809 MAE 7.2975 | 5.1s  <- best
+joint epoch [67] | train MSE 113.6217 MAE 7.8693 qm_sum 0.7039 | val MSE 103.9104 MAE 7.0765 | 4.3s  <- best
+joint epoch [68] | train MSE 114.8537 MAE 7.8913 qm_sum 0.7008 | val MSE 108.9964 MAE 7.2977 | 4.3s
+joint epoch [69] | train MSE 114.3918 MAE 7.9438 qm_sum 0.7109 | val MSE 104.0024 MAE 7.1357 | 4.2s
+joint epoch [70] | train MSE 114.8588 MAE 7.8808 qm_sum 0.6893 | val MSE 105.5932 MAE 7.2506 | 4.2s
+joint epoch [71] | train MSE 111.3191 MAE 7.8278 qm_sum 0.6955 | val MSE 100.9315 MAE 7.0528 | 4.1s  <- best
+joint epoch [72] | train MSE 111.3389 MAE 7.7872 qm_sum 0.6841 | val MSE 98.5394 MAE 6.8491 | 4.4s  <- best
+joint epoch [73] | train MSE 114.5547 MAE 7.9465 qm_sum 0.6799 | val MSE 102.6218 MAE 6.9971 | 4.4s
+joint epoch [74] | train MSE 109.9758 MAE 7.7732 qm_sum 0.6677 | val MSE 103.0979 MAE 7.0085 | 4.1s
+joint epoch [75] | train MSE 112.8873 MAE 7.8544 qm_sum 0.6695 | val MSE 99.0762 MAE 6.8150 | 3.9s
+joint epoch [76] | train MSE 108.7153 MAE 7.7283 qm_sum 0.6729 | val MSE 99.4633 MAE 6.8262 | 3.7s
+joint epoch [77] | train MSE 109.0095 MAE 7.7021 qm_sum 0.6627 | val MSE 104.6799 MAE 7.0768 | 3.7s
+joint epoch [78] | train MSE 107.1339 MAE 7.7409 qm_sum 0.6559 | val MSE 105.0952 MAE 7.0823 | 3.7s
+joint epoch [79] | train MSE 110.0825 MAE 7.7590 qm_sum 0.6458 | val MSE 99.8335 MAE 6.9309 | 3.6s
+joint epoch [80] | train MSE 108.1135 MAE 7.7312 qm_sum 0.6469 | val MSE 103.6871 MAE 7.1598 | 3.6s
+joint epoch [81] | train MSE 105.2135 MAE 7.6086 qm_sum 0.6508 | val MSE 101.9537 MAE 7.0254 | 3.6s
+joint epoch [82] | train MSE 102.5083 MAE 7.4530 qm_sum 0.6445 | val MSE 101.6166 MAE 6.9917 | 3.6s
+joint epoch [83] | train MSE 104.0717 MAE 7.4798 qm_sum 0.6461 | val MSE 106.1640 MAE 7.1555 | 3.6s
+joint epoch [84] | train MSE 108.5397 MAE 7.6514 qm_sum 0.6436 | val MSE 98.7430 MAE 6.9105 | 3.6s
+joint epoch [85] | train MSE 103.0469 MAE 7.4940 qm_sum 0.6314 | val MSE 97.1191 MAE 6.7074 | 3.6s  <- best
+joint epoch [86] | train MSE 103.1761 MAE 7.4926 qm_sum 0.6443 | val MSE 97.5773 MAE 6.8422 | 3.6s
+joint epoch [87] | train MSE 102.9485 MAE 7.4748 qm_sum 0.6334 | val MSE 97.2076 MAE 6.7963 | 3.5s
+joint epoch [88] | train MSE 101.1559 MAE 7.4300 qm_sum 0.6164 | val MSE 102.5078 MAE 7.0665 | 3.5s
+joint epoch [89] | train MSE 103.5118 MAE 7.5212 qm_sum 0.6263 | val MSE 97.6609 MAE 6.8028 | 3.5s
+joint epoch [90] | train MSE 102.4212 MAE 7.4776 qm_sum 0.6252 | val MSE 100.2346 MAE 6.9112 | 3.5s
+joint epoch [91] | train MSE 99.0937 MAE 7.3547 qm_sum 0.6101 | val MSE 96.9551 MAE 6.8092 | 3.5s  <- best
+joint epoch [92] | train MSE 100.1633 MAE 7.3863 qm_sum 0.6098 | val MSE 94.2353 MAE 6.7555 | 3.5s  <- best
+joint epoch [93] | train MSE 100.4375 MAE 7.3909 qm_sum 0.6208 | val MSE 95.7554 MAE 6.6944 | 3.6s
+joint epoch [94] | train MSE 99.1642 MAE 7.3554 qm_sum 0.6062 | val MSE 92.9558 MAE 6.6473 | 3.4s  <- best
+joint epoch [95] | train MSE 98.7965 MAE 7.2777 qm_sum 0.6027 | val MSE 92.5932 MAE 6.7521 | 3.4s  <- best
+joint epoch [96] | train MSE 98.8607 MAE 7.2806 qm_sum 0.5923 | val MSE 100.8572 MAE 7.0054 | 3.3s
+joint epoch [97] | train MSE 95.5685 MAE 7.2143 qm_sum 0.5840 | val MSE 95.6147 MAE 6.7631 | 3.4s
+joint epoch [98] | train MSE 95.0795 MAE 7.1947 qm_sum 0.5855 | val MSE 102.1462 MAE 7.0759 | 3.6s
+joint epoch [99] | train MSE 97.4779 MAE 7.2827 qm_sum 0.5876 | val MSE 95.5503 MAE 6.8274 | 3.5s
+joint epoch [100] | train MSE 95.4833 MAE 7.2179 qm_sum 0.5951 | val MSE 92.2243 MAE 6.6030 | 3.6s  <- best
+best val MSE: 92.2243
+using in-memory best weights
+test  R2 0.4863 | RMSE 17.9277 | MAE 13.1518
+test by ligand:
+  P(tBu)3        n= 480  R2 0.6385 | RMSE 16.7502 | MAE 11.4614
+  dppf           n= 480  R2 0.3805 | RMSE 19.1353 | MAE 14.3986
+  dtbpf          n= 480  R2 0.3333 | RMSE 17.8179 | MAE 13.5952
+saved test predictions: <REPO_ROOT>/predictions/concerted_matched/public/lam0.01/SM_Test3_s49.npz (n=1440, R2 0.4863)
+===== SM_Test3 | lambda_qm 0.01 per-seed summary =====
+seed 49
+  test yield  R2 0.4863 | RMSE 17.9277 | MAE 13.1518
+===== SM_Test3 | lambda_qm 0.01 mean ± std over 1 seeds =====
+test yield  R2 0.4863 ± nan | RMSE 17.9277 ± nan | MAE 13.1518 ± nan
+===== split SM_Test4 | lambda_qm 0.01 =====
+===== split SM_Test4 | lambda_qm 0.01 | seed 49 =====
+model.py: mono targets delta = 28 Kraken columns | bis targets min+max+avg + other = 181 columns | run name concerted_matched_mdelta_bmin+max+avg+other
+source train: <REPO_ROOT>/data/splits/SM_Test4/seed49/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_Test4/seed49/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_Test4/seed49/test.csv
+seed 49 | train size: 3888 | val size: 432 | test size: 1440
+QM monophosphine: 1,531 ligands | 28 descriptors | batch 13
+QM bisphosphine: 547 ligands | 181 descriptors | batch 5
+joint training: all 3888 train rows; validation (432 rows) for checkpoint selection
+trainable params: 727,890 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 759.5634 MAE 22.4442 qm_sum 2.0235 | val MSE 362.2199 MAE 15.1251 | 3.6s  <- best
+joint epoch [2] | train MSE 355.9084 MAE 14.9811 qm_sum 2.0082 | val MSE 305.2237 MAE 13.4675 | 3.5s  <- best
+joint epoch [3] | train MSE 313.2086 MAE 13.7860 qm_sum 1.9839 | val MSE 276.1016 MAE 12.8425 | 3.4s  <- best
+joint epoch [4] | train MSE 292.1475 MAE 13.2077 qm_sum 1.9826 | val MSE 248.8467 MAE 11.9701 | 3.5s  <- best
+joint epoch [5] | train MSE 266.5849 MAE 12.5570 qm_sum 1.9509 | val MSE 232.0808 MAE 11.4648 | 3.4s  <- best
+joint epoch [6] | train MSE 255.8285 MAE 12.2239 qm_sum 1.9114 | val MSE 229.9765 MAE 11.5302 | 3.4s  <- best
+joint epoch [7] | train MSE 247.0752 MAE 11.9011 qm_sum 1.8642 | val MSE 210.4311 MAE 11.0095 | 3.3s  <- best
+joint epoch [8] | train MSE 245.8116 MAE 11.9008 qm_sum 1.8042 | val MSE 212.0107 MAE 11.0111 | 3.3s
+joint epoch [9] | train MSE 239.2524 MAE 11.8873 qm_sum 1.7228 | val MSE 207.5698 MAE 10.9398 | 3.4s  <- best
+joint epoch [10] | train MSE 229.4808 MAE 11.6215 qm_sum 1.6304 | val MSE 172.5850 MAE 9.9106 | 3.3s  <- best
+joint epoch [11] | train MSE 219.9560 MAE 11.2964 qm_sum 1.5442 | val MSE 165.0863 MAE 9.8400 | 3.4s  <- best
+joint epoch [12] | train MSE 214.7778 MAE 11.1608 qm_sum 1.4761 | val MSE 162.3625 MAE 9.7744 | 3.3s  <- best
+joint epoch [13] | train MSE 209.4299 MAE 11.0439 qm_sum 1.4043 | val MSE 152.0409 MAE 9.2102 | 3.4s  <- best
+joint epoch [14] | train MSE 207.5650 MAE 10.9209 qm_sum 1.3898 | val MSE 155.0152 MAE 9.4596 | 3.4s
+joint epoch [15] | train MSE 201.2931 MAE 10.7849 qm_sum 1.3645 | val MSE 152.2040 MAE 9.5958 | 3.4s
+joint epoch [16] | train MSE 196.4882 MAE 10.6688 qm_sum 1.3112 | val MSE 142.8570 MAE 9.1708 | 3.4s  <- best
+joint epoch [17] | train MSE 192.8807 MAE 10.5014 qm_sum 1.2798 | val MSE 144.6234 MAE 9.2678 | 3.4s
+joint epoch [18] | train MSE 187.7405 MAE 10.3928 qm_sum 1.2699 | val MSE 135.6639 MAE 8.7439 | 3.4s  <- best
+joint epoch [19] | train MSE 181.3319 MAE 10.1073 qm_sum 1.2295 | val MSE 129.6659 MAE 8.5139 | 3.4s  <- best
+joint epoch [20] | train MSE 177.3396 MAE 10.0625 qm_sum 1.2318 | val MSE 135.6306 MAE 8.8914 | 3.4s
+joint epoch [21] | train MSE 177.1044 MAE 10.0573 qm_sum 1.1908 | val MSE 127.8675 MAE 8.5229 | 3.4s  <- best
+joint epoch [22] | train MSE 170.8757 MAE 9.8182 qm_sum 1.1566 | val MSE 124.5532 MAE 8.1476 | 3.3s  <- best
+joint epoch [23] | train MSE 169.6766 MAE 9.8405 qm_sum 1.1606 | val MSE 124.7390 MAE 8.4130 | 3.9s
+joint epoch [24] | train MSE 168.1245 MAE 9.7684 qm_sum 1.1450 | val MSE 118.8424 MAE 8.1400 | 3.4s  <- best
+joint epoch [25] | train MSE 169.0417 MAE 9.7828 qm_sum 1.1309 | val MSE 115.9336 MAE 7.9028 | 3.3s  <- best
+joint epoch [26] | train MSE 167.6962 MAE 9.7861 qm_sum 1.1024 | val MSE 121.7303 MAE 8.1636 | 3.4s
+joint epoch [27] | train MSE 158.1246 MAE 9.3854 qm_sum 1.1246 | val MSE 114.1108 MAE 7.8520 | 3.4s  <- best
+joint epoch [28] | train MSE 160.5634 MAE 9.5427 qm_sum 1.0856 | val MSE 119.4666 MAE 8.2079 | 3.4s
+joint epoch [29] | train MSE 157.7161 MAE 9.4330 qm_sum 1.0758 | val MSE 120.1151 MAE 8.0253 | 3.4s
+joint epoch [30] | train MSE 157.6374 MAE 9.3987 qm_sum 1.0597 | val MSE 112.8927 MAE 7.8158 | 3.3s  <- best
+joint epoch [31] | train MSE 158.2914 MAE 9.4015 qm_sum 1.0503 | val MSE 123.3155 MAE 8.2427 | 3.4s
+joint epoch [32] | train MSE 159.9698 MAE 9.4651 qm_sum 1.0347 | val MSE 117.0629 MAE 8.1579 | 3.5s
+joint epoch [33] | train MSE 149.5071 MAE 9.1527 qm_sum 1.0355 | val MSE 104.5270 MAE 7.5007 | 4.3s  <- best
+joint epoch [34] | train MSE 149.2516 MAE 9.0593 qm_sum 1.0312 | val MSE 120.8492 MAE 8.2055 | 4.1s
+joint epoch [35] | train MSE 145.9619 MAE 9.0550 qm_sum 1.0209 | val MSE 99.0761 MAE 7.2256 | 4.2s  <- best
+joint epoch [36] | train MSE 151.9407 MAE 9.1140 qm_sum 0.9926 | val MSE 106.5666 MAE 7.4282 | 3.6s
+joint epoch [37] | train MSE 145.3359 MAE 8.9653 qm_sum 1.0005 | val MSE 109.9418 MAE 7.5453 | 3.7s
+joint epoch [38] | train MSE 146.2096 MAE 8.9596 qm_sum 0.9727 | val MSE 106.3762 MAE 7.4539 | 3.6s
+joint epoch [39] | train MSE 145.4078 MAE 8.9637 qm_sum 0.9683 | val MSE 102.7043 MAE 7.2933 | 3.6s
+joint epoch [40] | train MSE 139.3877 MAE 8.7590 qm_sum 0.9500 | val MSE 104.0110 MAE 7.3451 | 3.6s
+joint epoch [41] | train MSE 142.1328 MAE 8.8432 qm_sum 0.9400 | val MSE 100.8146 MAE 7.0157 | 3.6s
+joint epoch [42] | train MSE 136.8256 MAE 8.5900 qm_sum 0.9337 | val MSE 99.8098 MAE 7.1352 | 3.4s
+joint epoch [43] | train MSE 135.1925 MAE 8.6366 qm_sum 0.9260 | val MSE 98.6215 MAE 7.0621 | 3.4s  <- best
+joint epoch [44] | train MSE 135.9510 MAE 8.6553 qm_sum 0.9124 | val MSE 102.1466 MAE 7.0585 | 3.4s
+joint epoch [45] | train MSE 135.3049 MAE 8.5912 qm_sum 0.8935 | val MSE 100.9304 MAE 7.5048 | 3.4s
+joint epoch [46] | train MSE 135.8906 MAE 8.6849 qm_sum 0.9097 | val MSE 93.6380 MAE 6.8567 | 3.5s  <- best
+joint epoch [47] | train MSE 136.6072 MAE 8.6454 qm_sum 0.9016 | val MSE 97.5763 MAE 7.0434 | 3.5s
+joint epoch [48] | train MSE 132.0895 MAE 8.5349 qm_sum 0.8866 | val MSE 90.4776 MAE 6.7296 | 3.5s  <- best
+joint epoch [49] | train MSE 128.0270 MAE 8.3988 qm_sum 0.8758 | val MSE 92.2623 MAE 6.7798 | 3.4s
+joint epoch [50] | train MSE 126.5110 MAE 8.3155 qm_sum 0.8710 | val MSE 93.0565 MAE 6.9133 | 3.4s
+joint epoch [51] | train MSE 126.9069 MAE 8.2748 qm_sum 0.8673 | val MSE 95.7506 MAE 7.0550 | 3.4s
+joint epoch [52] | train MSE 130.2367 MAE 8.5227 qm_sum 0.8518 | val MSE 90.4671 MAE 6.7560 | 3.4s  <- best
+joint epoch [53] | train MSE 127.6469 MAE 8.3913 qm_sum 0.8449 | val MSE 87.9437 MAE 6.7618 | 6.1s  <- best
+joint epoch [54] | train MSE 125.5495 MAE 8.3160 qm_sum 0.8408 | val MSE 89.5978 MAE 6.6482 | 3.9s
+joint epoch [55] | train MSE 120.8243 MAE 8.2395 qm_sum 0.8378 | val MSE 92.6915 MAE 6.9090 | 3.5s
+joint epoch [56] | train MSE 122.3622 MAE 8.1358 qm_sum 0.8177 | val MSE 91.0348 MAE 6.7616 | 3.5s
+joint epoch [57] | train MSE 120.8718 MAE 8.1363 qm_sum 0.8117 | val MSE 87.4907 MAE 6.4661 | 3.8s  <- best
+joint epoch [58] | train MSE 124.6676 MAE 8.2335 qm_sum 0.8130 | val MSE 88.6354 MAE 6.7261 | 3.6s
+joint epoch [59] | train MSE 121.3161 MAE 8.0962 qm_sum 0.8021 | val MSE 88.9423 MAE 6.7331 | 3.6s
+joint epoch [60] | train MSE 122.6178 MAE 8.1951 qm_sum 0.7940 | val MSE 86.7595 MAE 6.5757 | 3.5s  <- best
+joint epoch [61] | train MSE 117.6728 MAE 8.0531 qm_sum 0.7717 | val MSE 83.6639 MAE 6.4912 | 3.5s  <- best
+joint epoch [62] | train MSE 119.9259 MAE 8.1454 qm_sum 0.7858 | val MSE 85.9261 MAE 6.5328 | 3.5s
+joint epoch [63] | train MSE 123.5396 MAE 8.2067 qm_sum 0.7748 | val MSE 86.8127 MAE 6.5626 | 3.6s
+joint epoch [64] | train MSE 117.2537 MAE 7.9826 qm_sum 0.7681 | val MSE 86.4519 MAE 6.4781 | 3.6s
+joint epoch [65] | train MSE 114.8585 MAE 7.8834 qm_sum 0.7605 | val MSE 87.2130 MAE 6.6757 | 3.6s
+joint epoch [66] | train MSE 112.7630 MAE 7.9036 qm_sum 0.7596 | val MSE 85.0942 MAE 6.3929 | 3.6s
+joint epoch [67] | train MSE 111.2583 MAE 7.8241 qm_sum 0.7493 | val MSE 88.7786 MAE 6.6166 | 3.6s
+joint epoch [68] | train MSE 115.6862 MAE 7.8665 qm_sum 0.7367 | val MSE 84.2085 MAE 6.4741 | 3.6s
+joint epoch [69] | train MSE 111.5633 MAE 7.8032 qm_sum 0.7479 | val MSE 83.4820 MAE 6.3661 | 3.7s  <- best
+joint epoch [70] | train MSE 109.5163 MAE 7.7026 qm_sum 0.7278 | val MSE 88.1292 MAE 6.4957 | 3.6s
+joint epoch [71] | train MSE 108.1240 MAE 7.7059 qm_sum 0.7301 | val MSE 86.4673 MAE 6.6051 | 3.6s
+joint epoch [72] | train MSE 111.9956 MAE 7.8228 qm_sum 0.7270 | val MSE 86.7696 MAE 6.4885 | 3.7s
+joint epoch [73] | train MSE 110.7382 MAE 7.7291 qm_sum 0.7122 | val MSE 84.1248 MAE 6.3617 | 3.7s
+joint epoch [74] | train MSE 110.7710 MAE 7.7363 qm_sum 0.7075 | val MSE 87.2954 MAE 6.4618 | 3.7s
+joint epoch [75] | train MSE 105.5580 MAE 7.6108 qm_sum 0.7061 | val MSE 82.3462 MAE 6.3521 | 3.7s  <- best
+joint epoch [76] | train MSE 109.6735 MAE 7.6635 qm_sum 0.7103 | val MSE 86.9124 MAE 6.5983 | 3.7s
+joint epoch [77] | train MSE 108.2089 MAE 7.6549 qm_sum 0.6977 | val MSE 84.3170 MAE 6.3034 | 3.7s
+joint epoch [78] | train MSE 105.9547 MAE 7.5510 qm_sum 0.6936 | val MSE 92.1233 MAE 6.8794 | 3.7s
+joint epoch [79] | train MSE 104.7395 MAE 7.5592 qm_sum 0.6800 | val MSE 88.9654 MAE 6.7780 | 3.7s
+joint epoch [80] | train MSE 106.9019 MAE 7.5611 qm_sum 0.6798 | val MSE 87.3002 MAE 6.5027 | 3.7s
+joint epoch [81] | train MSE 105.7537 MAE 7.5078 qm_sum 0.6817 | val MSE 81.4492 MAE 6.3405 | 3.7s  <- best
+joint epoch [82] | train MSE 100.8943 MAE 7.4134 qm_sum 0.6656 | val MSE 82.9886 MAE 6.4288 | 3.7s
+joint epoch [83] | train MSE 103.7707 MAE 7.4358 qm_sum 0.6744 | val MSE 89.1997 MAE 6.6161 | 3.7s
+joint epoch [84] | train MSE 99.9928 MAE 7.3717 qm_sum 0.6746 | val MSE 82.2351 MAE 6.2483 | 3.7s
+joint epoch [85] | train MSE 106.9491 MAE 7.5841 qm_sum 0.6587 | val MSE 83.0401 MAE 6.2403 | 3.7s
+joint epoch [86] | train MSE 99.3560 MAE 7.3403 qm_sum 0.6653 | val MSE 87.0039 MAE 6.4864 | 3.8s
+joint epoch [87] | train MSE 101.2317 MAE 7.4073 qm_sum 0.6586 | val MSE 83.5573 MAE 6.3536 | 3.8s
+joint epoch [88] | train MSE 101.3286 MAE 7.4924 qm_sum 0.6453 | val MSE 85.1052 MAE 6.4262 | 3.7s
+joint epoch [89] | train MSE 99.2925 MAE 7.3073 qm_sum 0.6448 | val MSE 87.0173 MAE 6.4830 | 3.7s
+joint epoch [90] | train MSE 102.2256 MAE 7.4394 qm_sum 0.6480 | val MSE 85.3832 MAE 6.3846 | 3.7s
+joint epoch [91] | train MSE 99.5791 MAE 7.3609 qm_sum 0.6365 | val MSE 82.9238 MAE 6.3805 | 3.7s
+joint epoch [92] | train MSE 95.4684 MAE 7.1913 qm_sum 0.6313 | val MSE 84.2881 MAE 6.4328 | 3.7s
+joint epoch [93] | train MSE 98.3037 MAE 7.2010 qm_sum 0.6408 | val MSE 78.8562 MAE 6.2142 | 3.7s  <- best
+joint epoch [94] | train MSE 94.6358 MAE 7.1542 qm_sum 0.6311 | val MSE 84.0971 MAE 6.2943 | 3.8s
+joint epoch [95] | train MSE 100.2831 MAE 7.3336 qm_sum 0.6271 | val MSE 86.6710 MAE 6.5604 | 3.7s
+joint epoch [96] | train MSE 93.6414 MAE 7.1348 qm_sum 0.6183 | val MSE 79.5584 MAE 6.1180 | 3.7s
+joint epoch [97] | train MSE 95.2249 MAE 7.1707 qm_sum 0.6070 | val MSE 84.7966 MAE 6.2986 | 3.8s
+joint epoch [98] | train MSE 95.6872 MAE 7.1759 qm_sum 0.6150 | val MSE 82.4772 MAE 6.2459 | 3.5s
+joint epoch [99] | train MSE 96.3533 MAE 7.1653 qm_sum 0.6105 | val MSE 81.9404 MAE 6.3096 | 2.9s
+joint epoch [100] | train MSE 95.7488 MAE 7.1488 qm_sum 0.6152 | val MSE 79.7089 MAE 6.2060 | 2.3s
+best val MSE: 78.8562
+using in-memory best weights
+test  R2 0.3933 | RMSE 20.6373 | MAE 14.1230
+test by ligand:
+  None           n= 480  R2 0.1291 | RMSE 18.8808 | MAE 13.2087
+  SPhos          n= 480  R2 0.3883 | RMSE 21.4488 | MAE 14.8003
+  XPhos          n= 480  R2 0.3756 | RMSE 21.4747 | MAE 14.3599
+saved test predictions: <REPO_ROOT>/predictions/concerted_matched/public/lam0.01/SM_Test4_s49.npz (n=1440, R2 0.3933)
+===== SM_Test4 | lambda_qm 0.01 per-seed summary =====
+seed 49
+  test yield  R2 0.3933 | RMSE 20.6373 | MAE 14.1230
+===== SM_Test4 | lambda_qm 0.01 mean ± std over 1 seeds =====
+test yield  R2 0.3933 ± nan | RMSE 20.6373 ± nan | MAE 14.1230 ± nan
+===== Perera | lambda_qm 0.01 all splits yield summary (1 seeds, mean ± std) =====
+SM_Test1
+  test yield  R2 0.6174 ± nan | RMSE 18.5601 ± nan | MAE 13.8220 ± nan
+    AmPhos          R2 0.7417 ± nan | RMSE 15.1722 ± nan | MAE 11.0457 ± nan
+    CataCXium A     R2 0.5749 ± nan | RMSE 19.0316 ± nan | MAE 14.1828 ± nan
+    Xantphos        R2 -0.5150 ± nan | RMSE 21.0007 ± nan | MAE 16.2376 ± nan
+SM_Test2
+  test yield  R2 0.4994 ± nan | RMSE 20.8128 ± nan | MAE 15.0273 ± nan
+    P(Cy)3          R2 0.6481 ± nan | RMSE 16.8257 ± nan | MAE 12.4081 ± nan
+    P(Ph)3          R2 0.2010 ± nan | RMSE 28.1744 ± nan | MAE 21.7312 ± nan
+    P(o-Tol)3       R2 0.6822 ± nan | RMSE 14.9202 ± nan | MAE 10.9425 ± nan
+SM_Test3
+  test yield  R2 0.4863 ± nan | RMSE 17.9277 ± nan | MAE 13.1518 ± nan
+    P(tBu)3         R2 0.6385 ± nan | RMSE 16.7502 ± nan | MAE 11.4614 ± nan
+    dppf            R2 0.3805 ± nan | RMSE 19.1353 ± nan | MAE 14.3986 ± nan
+    dtbpf           R2 0.3333 ± nan | RMSE 17.8179 ± nan | MAE 13.5952 ± nan
+SM_Test4
+  test yield  R2 0.3933 ± nan | RMSE 20.6373 ± nan | MAE 14.1230 ± nan
+    None            R2 0.1291 ± nan | RMSE 18.8808 ± nan | MAE 13.2087 ± nan
+    SPhos           R2 0.3883 ± nan | RMSE 21.4488 ± nan | MAE 14.8003 ± nan
+    XPhos           R2 0.3756 ± nan | RMSE 21.4747 ± nan | MAE 14.3599 ± nan
+summary csv: <REPO_ROOT>/logs/concerted_matched/public/concerted_matched_mdelta_bmin+max+avg+other_SM_All_20261215_140949.csv
+log written: <REPO_ROOT>/logs/concerted_matched/public/concerted_matched_mdelta_bmin+max+avg+other_SM_All_20261215_140949.log

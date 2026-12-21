@@ -1,0 +1,1623 @@
+start-point rule: one-epoch pilot (concerted matched, seed 40, lambda_qm 1e-06) on SM_MonoLOLO_AmPhos; lambda_qm* = largest power of ten with lambda_qm * L_qm <= L_yield, set per split
+start-point rule | SM_MonoLOLO_AmPhos | L_yield 0.0901977 | L_qm 0.993 | L_yield/L_qm 0.0908335 | lambda_qm* 0.01
+train_mono_lolo.py: outputs | --save 2 | test predictions <REPO_ROOT>/predictions/concerted_shuffled/mono_lolo/all/lam0.01
+train_mono_lolo.py: model concerted_shuffled | Perera monophosphine rows only | split SM_MonoLOLO_AmPhos: leave-one-monophosphine-out (test = held-out ligand; validation = random 10 % of the other monophosphine reactions) | descriptor task = Kraken 190 descriptors (all), no PCA | descriptor head linear 64 -> 190
+command: <REPO_ROOT>/codes/models/model_mono_lolo.py SM_MonoLOLO_AmPhos --seeds 40,41,42,43,44 --epochs 100 --save 2 --device mps --shuffle-qm-targets --lambda-qm 0.01 --save-predictions <REPO_ROOT>/predictions/concerted_shuffled/mono_lolo/all/lam0.01
+log: <REPO_ROOT>/logs/concerted_shuffled/mono_lolo/concerted_shuffled_all_SM_MonoLOLO_AmPhos_lam0.01_s40-41-42-43-44_20261216_012331.log
+split: SM_MonoLOLO_AmPhos | device: mps | seeds: 40, 41, 42, 43, 44 | lambda_qm: 0.01 | qm: monophosphine
+versions | python 3.13.11 | torch 2.11.0 | transformers 5.6.2 | pandas 3.0.2 | numpy 2.4.2
+no input PCA | component MLP 768->128->64 (e,o,l,b,s; one ligand MLP) | reactant MLP 256->128->64 | yield 256->128->1 | cdt = z_s + m_l z_l + m_b z_b | descriptor head 64->190 (Kraken) | loss = MSE(yield/100) + 0.01 * L_qm (mean over the 190 z-scored Kraken descriptor MSEs)
+Perera overlap with monophosphine/monophosphine_canonicalized.csv (removed from the descriptor corpus): 8
+  AmPhos          match=smiles       CN(C)c1ccc(P(C(C)(C)C)C(C)(C)C)cc1
+  CataCXium A     match=smiles       CCCCP(C12CC3CC(CC(C3)C1)C2)C12CC3CC(CC(C3)C1)C2
+  P(Cy)3          match=smiles       C1CCC(P(C2CCCCC2)C2CCCCC2)CC1
+  P(Ph)3          match=smiles       c1ccc(P(c2ccccc2)c2ccccc2)cc1
+  P(o-Tol)3       match=smiles       Cc1ccccc1P(c1ccccc1C)c1ccccc1C
+  P(tBu)3         match=smiles       CC(C)(C)P(C(C)(C)C)C(C)(C)C
+  SPhos           match=smiles       COc1cccc(OC)c1-c1ccccc1P(C1CCCCC1)C1CCCCC1
+  XPhos           match=smiles       CC(C)c1cc(C(C)C)c(-c2ccccc2P(C2CCCCC2)C2CCCCC2)c(C(C)C)c1
+external monophosphine descriptor corpus: 1,531 complete non-Perera ligands from monophosphine/monophosphine_canonicalized.csv (14 incomplete rows and 1 duplicate SMILES dropped)
+monophosphine/monophosphine_canonicalized.csv: 1,531 non-Perera ligands (1,527 with one P / 4 with two P) x 190 descriptor targets | z-score fitted on 1,531 ligands (ddof=0, constant std->1)
+corpus exclusion: 8 yield-split ligands and 8 InChIKey-14 values are absent from the descriptor corpus
+
+Loading weights:   0%|          | 0/207 [00:00<?, ?it/s]
+Loading weights: 100%|##########| 207/207 [00:00<00:00, 8837.12it/s]
+[transformers] [1mMolformerModel LOAD REPORT[0m from: ibm/MoLFormer-XL-both-10pct
+Key                                | Status     |  | 
+-----------------------------------+------------+--+-
+lm_head.decoder.weight             | UNEXPECTED |  | 
+lm_head.transform.dense.bias       | UNEXPECTED |  | 
+lm_head.transform.dense.weight     | UNEXPECTED |  | 
+lm_head.transform.LayerNorm.weight | UNEXPECTED |  | 
+lm_head.transform.LayerNorm.bias   | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+persistent encoder cache: 1,562 requested; 0 encoded; <REPO_ROOT>/data/encoder_cache/molformer_qm_ca_lolo.pt
+===== lambda_qm 0.01 | loss = MSE(yield/100) + 0.01 * L_qm (mean over the 190 z-scored Kraken descriptor MSEs) =====
+===== split SM_MonoLOLO_AmPhos | lambda_qm 0.01 =====
+===== split SM_MonoLOLO_AmPhos | lambda_qm 0.01 | seed 40 =====
+source train: <REPO_ROOT>/data/splits/SM_MonoLOLO_AmPhos/seed40/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_MonoLOLO_AmPhos/seed40/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_MonoLOLO_AmPhos/seed40/test.csv
+seed 40 | train size: 3024 | val size: 336 | test size: 480
+shuffled descriptor targets | monophosphine: 1,531 rows permuted (1,531 moved) | descriptor columns, z-score statistics and initial loss scale unchanged
+QM monophosphine: 1,531 ligands | 190 descriptors | batch 17
+concerted training: all 3024 train rows; validation (336 rows) for checkpoint selection
+trainable params: 619,967 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 901.5170 MAE 24.9959 qm_sum 1.0109 | val MSE 448.9338 MAE 16.9685 | 4.2s  <- best
+  aux train batches | mono desc MSE 1.0109
+  aux eval full corpus | mono desc MSE 1.0068
+joint epoch [2] | train MSE 458.1837 MAE 17.3755 qm_sum 1.0089 | val MSE 354.5958 MAE 14.7298 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0089
+  aux eval full corpus | mono desc MSE 1.0045
+joint epoch [3] | train MSE 399.6869 MAE 15.9028 qm_sum 1.0032 | val MSE 325.1977 MAE 14.2187 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0032
+  aux eval full corpus | mono desc MSE 1.0037
+joint epoch [4] | train MSE 364.2678 MAE 15.0358 qm_sum 1.0239 | val MSE 288.1826 MAE 13.0393 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0239
+  aux eval full corpus | mono desc MSE 1.0027
+joint epoch [5] | train MSE 336.4875 MAE 14.3045 qm_sum 1.0155 | val MSE 257.1647 MAE 12.1297 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0155
+  aux eval full corpus | mono desc MSE 1.0031
+joint epoch [6] | train MSE 315.7594 MAE 13.9435 qm_sum 1.0047 | val MSE 239.2901 MAE 11.8541 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0047
+  aux eval full corpus | mono desc MSE 1.0031
+joint epoch [7] | train MSE 285.8922 MAE 13.1552 qm_sum 1.0065 | val MSE 234.4973 MAE 11.8631 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0065
+  aux eval full corpus | mono desc MSE 1.0030
+joint epoch [8] | train MSE 280.7486 MAE 13.0419 qm_sum 1.0027 | val MSE 254.9370 MAE 12.5252 | 3.3s
+  aux train batches | mono desc MSE 1.0027
+  aux eval full corpus | mono desc MSE 1.0027
+joint epoch [9] | train MSE 277.2133 MAE 12.9278 qm_sum 0.9953 | val MSE 216.3571 MAE 11.4812 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9953
+  aux eval full corpus | mono desc MSE 1.0023
+joint epoch [10] | train MSE 264.7082 MAE 12.6724 qm_sum 1.0492 | val MSE 202.4187 MAE 10.9379 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0492
+  aux eval full corpus | mono desc MSE 1.0019
+joint epoch [11] | train MSE 257.6366 MAE 12.4567 qm_sum 1.0002 | val MSE 196.3040 MAE 10.8916 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0002
+  aux eval full corpus | mono desc MSE 1.0019
+joint epoch [12] | train MSE 248.2240 MAE 12.1737 qm_sum 1.0054 | val MSE 198.8050 MAE 10.9257 | 3.3s
+  aux train batches | mono desc MSE 1.0054
+  aux eval full corpus | mono desc MSE 1.0018
+joint epoch [13] | train MSE 244.1660 MAE 12.2011 qm_sum 0.9959 | val MSE 193.1236 MAE 10.8758 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9959
+  aux eval full corpus | mono desc MSE 1.0017
+joint epoch [14] | train MSE 235.6281 MAE 11.8726 qm_sum 1.0077 | val MSE 174.3348 MAE 10.1582 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0077
+  aux eval full corpus | mono desc MSE 1.0015
+joint epoch [15] | train MSE 225.4980 MAE 11.6231 qm_sum 1.0066 | val MSE 172.0290 MAE 10.0496 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0066
+  aux eval full corpus | mono desc MSE 1.0016
+joint epoch [16] | train MSE 228.9993 MAE 11.6950 qm_sum 0.9970 | val MSE 170.9114 MAE 9.9852 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9970
+  aux eval full corpus | mono desc MSE 1.0014
+joint epoch [17] | train MSE 224.1207 MAE 11.4471 qm_sum 0.9986 | val MSE 171.5786 MAE 9.8751 | 3.3s
+  aux train batches | mono desc MSE 0.9986
+  aux eval full corpus | mono desc MSE 1.0013
+joint epoch [18] | train MSE 219.0785 MAE 11.3836 qm_sum 0.9919 | val MSE 164.2783 MAE 9.7461 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9919
+  aux eval full corpus | mono desc MSE 1.0011
+joint epoch [19] | train MSE 217.3683 MAE 11.3928 qm_sum 0.9972 | val MSE 155.0162 MAE 9.5197 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9972
+  aux eval full corpus | mono desc MSE 1.0010
+joint epoch [20] | train MSE 208.3640 MAE 11.1813 qm_sum 1.0425 | val MSE 159.8594 MAE 9.5350 | 3.3s
+  aux train batches | mono desc MSE 1.0425
+  aux eval full corpus | mono desc MSE 1.0006
+joint epoch [21] | train MSE 206.6148 MAE 11.0519 qm_sum 0.9971 | val MSE 169.7950 MAE 9.7977 | 3.2s
+  aux train batches | mono desc MSE 0.9971
+  aux eval full corpus | mono desc MSE 1.0005
+joint epoch [22] | train MSE 203.5801 MAE 11.0361 qm_sum 0.9976 | val MSE 151.5346 MAE 9.2485 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9976
+  aux eval full corpus | mono desc MSE 1.0004
+joint epoch [23] | train MSE 201.8189 MAE 10.8456 qm_sum 1.0124 | val MSE 161.8042 MAE 9.7338 | 3.3s
+  aux train batches | mono desc MSE 1.0124
+  aux eval full corpus | mono desc MSE 1.0002
+joint epoch [24] | train MSE 204.7668 MAE 10.9524 qm_sum 1.0000 | val MSE 161.3608 MAE 9.4285 | 3.3s
+  aux train batches | mono desc MSE 1.0000
+  aux eval full corpus | mono desc MSE 1.0002
+joint epoch [25] | train MSE 193.2139 MAE 10.6076 qm_sum 0.9939 | val MSE 147.9053 MAE 9.2919 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9939
+  aux eval full corpus | mono desc MSE 1.0000
+joint epoch [26] | train MSE 194.6915 MAE 10.6290 qm_sum 0.9870 | val MSE 159.6668 MAE 9.7555 | 3.3s
+  aux train batches | mono desc MSE 0.9870
+  aux eval full corpus | mono desc MSE 0.9998
+joint epoch [27] | train MSE 198.6999 MAE 10.8812 qm_sum 1.0146 | val MSE 156.7757 MAE 9.3567 | 3.2s
+  aux train batches | mono desc MSE 1.0146
+  aux eval full corpus | mono desc MSE 0.9997
+joint epoch [28] | train MSE 196.1593 MAE 10.5553 qm_sum 0.9882 | val MSE 144.9108 MAE 8.9960 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9882
+  aux eval full corpus | mono desc MSE 0.9997
+joint epoch [29] | train MSE 195.5140 MAE 10.6212 qm_sum 0.9947 | val MSE 149.2605 MAE 9.2294 | 3.4s
+  aux train batches | mono desc MSE 0.9947
+  aux eval full corpus | mono desc MSE 0.9994
+joint epoch [30] | train MSE 190.2283 MAE 10.6082 qm_sum 0.9940 | val MSE 139.5566 MAE 8.9422 | 3.4s  <- best
+  aux train batches | mono desc MSE 0.9940
+  aux eval full corpus | mono desc MSE 0.9994
+joint epoch [31] | train MSE 184.9013 MAE 10.3464 qm_sum 1.0073 | val MSE 147.1475 MAE 9.1431 | 3.3s
+  aux train batches | mono desc MSE 1.0073
+  aux eval full corpus | mono desc MSE 0.9991
+joint epoch [32] | train MSE 182.8006 MAE 10.2934 qm_sum 0.9888 | val MSE 145.1681 MAE 9.1412 | 3.2s
+  aux train batches | mono desc MSE 0.9888
+  aux eval full corpus | mono desc MSE 0.9991
+joint epoch [33] | train MSE 183.8699 MAE 10.2929 qm_sum 0.9944 | val MSE 140.9982 MAE 8.8200 | 3.3s
+  aux train batches | mono desc MSE 0.9944
+  aux eval full corpus | mono desc MSE 0.9991
+joint epoch [34] | train MSE 180.5809 MAE 10.1976 qm_sum 0.9940 | val MSE 142.0878 MAE 8.9054 | 3.3s
+  aux train batches | mono desc MSE 0.9940
+  aux eval full corpus | mono desc MSE 0.9990
+joint epoch [35] | train MSE 171.8047 MAE 9.9066 qm_sum 1.0056 | val MSE 148.8555 MAE 9.1995 | 3.3s
+  aux train batches | mono desc MSE 1.0056
+  aux eval full corpus | mono desc MSE 0.9988
+joint epoch [36] | train MSE 173.7194 MAE 9.9733 qm_sum 1.0051 | val MSE 131.9572 MAE 8.4360 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0051
+  aux eval full corpus | mono desc MSE 0.9987
+joint epoch [37] | train MSE 182.3828 MAE 10.2420 qm_sum 1.0322 | val MSE 138.5117 MAE 8.7204 | 3.3s
+  aux train batches | mono desc MSE 1.0322
+  aux eval full corpus | mono desc MSE 0.9984
+joint epoch [38] | train MSE 173.7896 MAE 9.9744 qm_sum 0.9873 | val MSE 133.2505 MAE 8.4266 | 3.2s
+  aux train batches | mono desc MSE 0.9873
+  aux eval full corpus | mono desc MSE 0.9983
+joint epoch [39] | train MSE 167.7672 MAE 9.6960 qm_sum 1.0365 | val MSE 130.2905 MAE 8.3003 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0365
+  aux eval full corpus | mono desc MSE 0.9983
+joint epoch [40] | train MSE 166.4653 MAE 9.6971 qm_sum 0.9984 | val MSE 125.8023 MAE 8.2987 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9984
+  aux eval full corpus | mono desc MSE 0.9983
+joint epoch [41] | train MSE 162.3702 MAE 9.7336 qm_sum 0.9944 | val MSE 132.1909 MAE 8.4718 | 3.3s
+  aux train batches | mono desc MSE 0.9944
+  aux eval full corpus | mono desc MSE 0.9982
+joint epoch [42] | train MSE 167.0647 MAE 9.7259 qm_sum 1.0102 | val MSE 129.8505 MAE 8.5008 | 3.3s
+  aux train batches | mono desc MSE 1.0102
+  aux eval full corpus | mono desc MSE 0.9979
+joint epoch [43] | train MSE 164.7801 MAE 9.6754 qm_sum 0.9936 | val MSE 119.0599 MAE 7.9857 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9936
+  aux eval full corpus | mono desc MSE 0.9979
+joint epoch [44] | train MSE 157.6336 MAE 9.4351 qm_sum 0.9935 | val MSE 128.1481 MAE 8.4220 | 3.2s
+  aux train batches | mono desc MSE 0.9935
+  aux eval full corpus | mono desc MSE 0.9977
+joint epoch [45] | train MSE 155.9732 MAE 9.3357 qm_sum 0.9844 | val MSE 125.1339 MAE 8.2045 | 3.1s
+  aux train batches | mono desc MSE 0.9844
+  aux eval full corpus | mono desc MSE 0.9974
+joint epoch [46] | train MSE 154.1661 MAE 9.2656 qm_sum 1.0093 | val MSE 124.4937 MAE 8.0457 | 3.4s
+  aux train batches | mono desc MSE 1.0093
+  aux eval full corpus | mono desc MSE 0.9974
+joint epoch [47] | train MSE 152.3502 MAE 9.2743 qm_sum 0.9952 | val MSE 126.1863 MAE 8.2599 | 3.3s
+  aux train batches | mono desc MSE 0.9952
+  aux eval full corpus | mono desc MSE 0.9972
+joint epoch [48] | train MSE 152.0269 MAE 9.3243 qm_sum 1.0006 | val MSE 110.9720 MAE 7.5515 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0006
+  aux eval full corpus | mono desc MSE 0.9971
+joint epoch [49] | train MSE 153.5136 MAE 9.3086 qm_sum 0.9914 | val MSE 123.6815 MAE 8.2224 | 3.2s
+  aux train batches | mono desc MSE 0.9914
+  aux eval full corpus | mono desc MSE 0.9969
+joint epoch [50] | train MSE 147.1806 MAE 9.1254 qm_sum 0.9881 | val MSE 120.6556 MAE 8.1506 | 3.1s
+  aux train batches | mono desc MSE 0.9881
+  aux eval full corpus | mono desc MSE 0.9968
+joint epoch [51] | train MSE 151.5338 MAE 9.2074 qm_sum 0.9955 | val MSE 117.0462 MAE 7.8488 | 3.2s
+  aux train batches | mono desc MSE 0.9955
+  aux eval full corpus | mono desc MSE 0.9967
+joint epoch [52] | train MSE 149.3556 MAE 9.2917 qm_sum 1.0541 | val MSE 125.0748 MAE 8.0730 | 3.1s
+  aux train batches | mono desc MSE 1.0541
+  aux eval full corpus | mono desc MSE 0.9967
+joint epoch [53] | train MSE 148.7435 MAE 9.1695 qm_sum 1.0048 | val MSE 114.4659 MAE 7.8175 | 3.2s
+  aux train batches | mono desc MSE 1.0048
+  aux eval full corpus | mono desc MSE 0.9964
+joint epoch [54] | train MSE 146.1476 MAE 8.9860 qm_sum 0.9857 | val MSE 112.5080 MAE 7.6192 | 3.2s
+  aux train batches | mono desc MSE 0.9857
+  aux eval full corpus | mono desc MSE 0.9963
+joint epoch [55] | train MSE 142.7173 MAE 8.9799 qm_sum 1.0009 | val MSE 115.3984 MAE 7.9402 | 3.2s
+  aux train batches | mono desc MSE 1.0009
+  aux eval full corpus | mono desc MSE 0.9961
+joint epoch [56] | train MSE 145.9526 MAE 9.1820 qm_sum 0.9901 | val MSE 112.6814 MAE 7.6776 | 3.2s
+  aux train batches | mono desc MSE 0.9901
+  aux eval full corpus | mono desc MSE 0.9960
+joint epoch [57] | train MSE 146.4191 MAE 9.1018 qm_sum 0.9894 | val MSE 112.1366 MAE 7.5556 | 3.2s
+  aux train batches | mono desc MSE 0.9894
+  aux eval full corpus | mono desc MSE 0.9959
+joint epoch [58] | train MSE 140.7232 MAE 8.8705 qm_sum 0.9924 | val MSE 110.8862 MAE 7.4846 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9924
+  aux eval full corpus | mono desc MSE 0.9956
+joint epoch [59] | train MSE 138.4515 MAE 8.8304 qm_sum 0.9925 | val MSE 116.0729 MAE 7.9110 | 3.2s
+  aux train batches | mono desc MSE 0.9925
+  aux eval full corpus | mono desc MSE 0.9953
+joint epoch [60] | train MSE 141.0806 MAE 8.9149 qm_sum 0.9855 | val MSE 125.9305 MAE 8.2608 | 3.2s
+  aux train batches | mono desc MSE 0.9855
+  aux eval full corpus | mono desc MSE 0.9953
+joint epoch [61] | train MSE 135.0590 MAE 8.6512 qm_sum 0.9896 | val MSE 108.2869 MAE 7.6040 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9896
+  aux eval full corpus | mono desc MSE 0.9949
+joint epoch [62] | train MSE 137.8105 MAE 8.8087 qm_sum 0.9893 | val MSE 114.0004 MAE 7.6497 | 3.1s
+  aux train batches | mono desc MSE 0.9893
+  aux eval full corpus | mono desc MSE 0.9949
+joint epoch [63] | train MSE 139.2404 MAE 8.7973 qm_sum 0.9944 | val MSE 109.4838 MAE 7.4716 | 3.2s
+  aux train batches | mono desc MSE 0.9944
+  aux eval full corpus | mono desc MSE 0.9947
+joint epoch [64] | train MSE 136.1329 MAE 8.7860 qm_sum 0.9916 | val MSE 112.1762 MAE 7.6367 | 3.2s
+  aux train batches | mono desc MSE 0.9916
+  aux eval full corpus | mono desc MSE 0.9946
+joint epoch [65] | train MSE 137.2412 MAE 8.8008 qm_sum 0.9948 | val MSE 113.3281 MAE 7.6630 | 3.1s
+  aux train batches | mono desc MSE 0.9948
+  aux eval full corpus | mono desc MSE 0.9943
+joint epoch [66] | train MSE 135.9700 MAE 8.6761 qm_sum 0.9872 | val MSE 106.8757 MAE 7.2290 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9872
+  aux eval full corpus | mono desc MSE 0.9943
+joint epoch [67] | train MSE 135.2218 MAE 8.6994 qm_sum 0.9929 | val MSE 108.4046 MAE 7.4342 | 3.2s
+  aux train batches | mono desc MSE 0.9929
+  aux eval full corpus | mono desc MSE 0.9941
+joint epoch [68] | train MSE 129.9190 MAE 8.5221 qm_sum 1.0190 | val MSE 109.4524 MAE 7.4861 | 3.2s
+  aux train batches | mono desc MSE 1.0190
+  aux eval full corpus | mono desc MSE 0.9936
+joint epoch [69] | train MSE 135.0996 MAE 8.6665 qm_sum 0.9856 | val MSE 112.5040 MAE 7.5922 | 3.2s
+  aux train batches | mono desc MSE 0.9856
+  aux eval full corpus | mono desc MSE 0.9936
+joint epoch [70] | train MSE 131.5885 MAE 8.5863 qm_sum 0.9899 | val MSE 105.5717 MAE 7.1333 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9899
+  aux eval full corpus | mono desc MSE 0.9935
+joint epoch [71] | train MSE 131.1482 MAE 8.5912 qm_sum 0.9931 | val MSE 115.6833 MAE 7.6810 | 3.2s
+  aux train batches | mono desc MSE 0.9931
+  aux eval full corpus | mono desc MSE 0.9932
+joint epoch [72] | train MSE 131.5758 MAE 8.5878 qm_sum 0.9847 | val MSE 106.3407 MAE 7.1832 | 3.2s
+  aux train batches | mono desc MSE 0.9847
+  aux eval full corpus | mono desc MSE 0.9930
+joint epoch [73] | train MSE 130.6214 MAE 8.5251 qm_sum 0.9919 | val MSE 103.6931 MAE 7.3856 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9919
+  aux eval full corpus | mono desc MSE 0.9927
+joint epoch [74] | train MSE 126.4599 MAE 8.3372 qm_sum 0.9983 | val MSE 103.3299 MAE 7.4370 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9983
+  aux eval full corpus | mono desc MSE 0.9923
+joint epoch [75] | train MSE 126.9417 MAE 8.5255 qm_sum 0.9989 | val MSE 105.7349 MAE 7.4578 | 3.2s
+  aux train batches | mono desc MSE 0.9989
+  aux eval full corpus | mono desc MSE 0.9919
+joint epoch [76] | train MSE 124.1552 MAE 8.3101 qm_sum 0.9855 | val MSE 102.0521 MAE 7.1047 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9855
+  aux eval full corpus | mono desc MSE 0.9917
+joint epoch [77] | train MSE 123.7113 MAE 8.2760 qm_sum 0.9924 | val MSE 100.1170 MAE 7.1214 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9924
+  aux eval full corpus | mono desc MSE 0.9912
+joint epoch [78] | train MSE 125.1751 MAE 8.3390 qm_sum 1.0069 | val MSE 103.1682 MAE 7.1127 | 3.2s
+  aux train batches | mono desc MSE 1.0069
+  aux eval full corpus | mono desc MSE 0.9910
+joint epoch [79] | train MSE 122.0796 MAE 8.1961 qm_sum 0.9818 | val MSE 102.2461 MAE 7.1994 | 3.2s
+  aux train batches | mono desc MSE 0.9818
+  aux eval full corpus | mono desc MSE 0.9906
+joint epoch [80] | train MSE 126.0055 MAE 8.3583 qm_sum 0.9972 | val MSE 96.7658 MAE 6.7738 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9972
+  aux eval full corpus | mono desc MSE 0.9903
+joint epoch [81] | train MSE 121.4986 MAE 8.2899 qm_sum 0.9902 | val MSE 104.1585 MAE 7.3648 | 3.2s
+  aux train batches | mono desc MSE 0.9902
+  aux eval full corpus | mono desc MSE 0.9898
+joint epoch [82] | train MSE 118.0830 MAE 8.1289 qm_sum 0.9935 | val MSE 103.0513 MAE 7.1870 | 3.2s
+  aux train batches | mono desc MSE 0.9935
+  aux eval full corpus | mono desc MSE 0.9895
+joint epoch [83] | train MSE 120.0999 MAE 8.2042 qm_sum 0.9770 | val MSE 102.3510 MAE 7.1264 | 3.2s
+  aux train batches | mono desc MSE 0.9770
+  aux eval full corpus | mono desc MSE 0.9896
+joint epoch [84] | train MSE 120.3616 MAE 8.1545 qm_sum 0.9899 | val MSE 102.8925 MAE 7.1144 | 3.2s
+  aux train batches | mono desc MSE 0.9899
+  aux eval full corpus | mono desc MSE 0.9888
+joint epoch [85] | train MSE 121.4041 MAE 8.1829 qm_sum 1.0190 | val MSE 110.8550 MAE 7.4779 | 3.3s
+  aux train batches | mono desc MSE 1.0190
+  aux eval full corpus | mono desc MSE 0.9884
+joint epoch [86] | train MSE 118.4662 MAE 8.1186 qm_sum 0.9986 | val MSE 103.3615 MAE 7.1978 | 3.2s
+  aux train batches | mono desc MSE 0.9986
+  aux eval full corpus | mono desc MSE 0.9878
+joint epoch [87] | train MSE 115.5231 MAE 7.9571 qm_sum 0.9852 | val MSE 101.4405 MAE 7.0592 | 3.2s
+  aux train batches | mono desc MSE 0.9852
+  aux eval full corpus | mono desc MSE 0.9877
+joint epoch [88] | train MSE 121.5467 MAE 8.2169 qm_sum 0.9749 | val MSE 104.5000 MAE 7.1279 | 3.2s
+  aux train batches | mono desc MSE 0.9749
+  aux eval full corpus | mono desc MSE 0.9874
+joint epoch [89] | train MSE 124.5410 MAE 8.2405 qm_sum 0.9839 | val MSE 100.1706 MAE 7.1100 | 3.2s
+  aux train batches | mono desc MSE 0.9839
+  aux eval full corpus | mono desc MSE 0.9867
+joint epoch [90] | train MSE 119.4099 MAE 8.1066 qm_sum 0.9875 | val MSE 102.3314 MAE 6.9528 | 3.2s
+  aux train batches | mono desc MSE 0.9875
+  aux eval full corpus | mono desc MSE 0.9859
+joint epoch [91] | train MSE 118.6265 MAE 8.1683 qm_sum 1.0044 | val MSE 101.3939 MAE 7.0437 | 3.2s
+  aux train batches | mono desc MSE 1.0044
+  aux eval full corpus | mono desc MSE 0.9856
+joint epoch [92] | train MSE 118.0723 MAE 8.1094 qm_sum 0.9911 | val MSE 101.0909 MAE 7.0585 | 3.1s
+  aux train batches | mono desc MSE 0.9911
+  aux eval full corpus | mono desc MSE 0.9851
+joint epoch [93] | train MSE 116.6455 MAE 8.0549 qm_sum 1.0075 | val MSE 105.4029 MAE 7.3970 | 3.2s
+  aux train batches | mono desc MSE 1.0075
+  aux eval full corpus | mono desc MSE 0.9845
+joint epoch [94] | train MSE 117.0554 MAE 8.0408 qm_sum 0.9882 | val MSE 97.8948 MAE 6.9729 | 3.1s
+  aux train batches | mono desc MSE 0.9882
+  aux eval full corpus | mono desc MSE 0.9843
+joint epoch [95] | train MSE 113.3922 MAE 7.8987 qm_sum 0.9806 | val MSE 102.5267 MAE 7.0647 | 3.2s
+  aux train batches | mono desc MSE 0.9806
+  aux eval full corpus | mono desc MSE 0.9832
+joint epoch [96] | train MSE 114.6050 MAE 7.9357 qm_sum 0.9775 | val MSE 98.8590 MAE 6.9847 | 3.2s
+  aux train batches | mono desc MSE 0.9775
+  aux eval full corpus | mono desc MSE 0.9828
+joint epoch [97] | train MSE 111.9247 MAE 7.9107 qm_sum 0.9850 | val MSE 103.9441 MAE 6.9636 | 3.2s
+  aux train batches | mono desc MSE 0.9850
+  aux eval full corpus | mono desc MSE 0.9820
+joint epoch [98] | train MSE 114.8170 MAE 7.9441 qm_sum 0.9837 | val MSE 106.1128 MAE 7.2504 | 3.2s
+  aux train batches | mono desc MSE 0.9837
+  aux eval full corpus | mono desc MSE 0.9817
+joint epoch [99] | train MSE 112.3435 MAE 7.8968 qm_sum 0.9880 | val MSE 100.7426 MAE 6.9932 | 3.4s
+  aux train batches | mono desc MSE 0.9880
+  aux eval full corpus | mono desc MSE 0.9811
+joint epoch [100] | train MSE 114.4208 MAE 8.0247 qm_sum 0.9780 | val MSE 102.9776 MAE 7.0235 | 3.3s
+  aux train batches | mono desc MSE 0.9780
+  aux eval full corpus | mono desc MSE 0.9802
+best val MSE: 96.7658
+using in-memory best weights
+test  R2 0.7878 | RMSE 13.7523 | MAE 10.1950
+test by ligand:
+  AmPhos         n= 480  R2 0.7878 | RMSE 13.7523 | MAE 10.1950
+===== split SM_MonoLOLO_AmPhos | lambda_qm 0.01 | seed 41 =====
+source train: <REPO_ROOT>/data/splits/SM_MonoLOLO_AmPhos/seed41/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_MonoLOLO_AmPhos/seed41/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_MonoLOLO_AmPhos/seed41/test.csv
+seed 41 | train size: 3024 | val size: 336 | test size: 480
+shuffled descriptor targets | monophosphine: 1,531 rows permuted (1,531 moved) | descriptor columns, z-score statistics and initial loss scale unchanged
+QM monophosphine: 1,531 ligands | 190 descriptors | batch 17
+concerted training: all 3024 train rows; validation (336 rows) for checkpoint selection
+trainable params: 619,967 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 1004.7776 MAE 25.9410 qm_sum 1.0272 | val MSE 489.1050 MAE 18.5443 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0272
+  aux eval full corpus | mono desc MSE 1.0070
+joint epoch [2] | train MSE 449.6760 MAE 17.2540 qm_sum 1.0067 | val MSE 427.4830 MAE 16.2576 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0067
+  aux eval full corpus | mono desc MSE 1.0049
+joint epoch [3] | train MSE 410.3131 MAE 16.1897 qm_sum 0.9950 | val MSE 431.5562 MAE 16.0120 | 3.4s
+  aux train batches | mono desc MSE 0.9950
+  aux eval full corpus | mono desc MSE 1.0033
+joint epoch [4] | train MSE 397.5064 MAE 15.7745 qm_sum 1.0173 | val MSE 366.5281 MAE 14.3954 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0173
+  aux eval full corpus | mono desc MSE 1.0026
+joint epoch [5] | train MSE 359.8320 MAE 14.7885 qm_sum 0.9994 | val MSE 348.4676 MAE 13.9095 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9994
+  aux eval full corpus | mono desc MSE 1.0025
+joint epoch [6] | train MSE 336.2869 MAE 14.2823 qm_sum 1.0128 | val MSE 314.5206 MAE 13.2822 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0128
+  aux eval full corpus | mono desc MSE 1.0025
+joint epoch [7] | train MSE 304.4810 MAE 13.6038 qm_sum 0.9986 | val MSE 296.2371 MAE 13.1581 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9986
+  aux eval full corpus | mono desc MSE 1.0028
+joint epoch [8] | train MSE 291.4504 MAE 13.3000 qm_sum 1.0135 | val MSE 265.3439 MAE 12.3262 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0135
+  aux eval full corpus | mono desc MSE 1.0020
+joint epoch [9] | train MSE 280.0659 MAE 13.0027 qm_sum 1.0179 | val MSE 246.4249 MAE 11.8690 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0179
+  aux eval full corpus | mono desc MSE 1.0015
+joint epoch [10] | train MSE 265.1343 MAE 12.6720 qm_sum 0.9966 | val MSE 239.1276 MAE 11.6782 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9966
+  aux eval full corpus | mono desc MSE 1.0018
+joint epoch [11] | train MSE 257.6839 MAE 12.4098 qm_sum 0.9989 | val MSE 242.1930 MAE 11.6837 | 3.4s
+  aux train batches | mono desc MSE 0.9989
+  aux eval full corpus | mono desc MSE 1.0013
+joint epoch [12] | train MSE 258.8350 MAE 12.5133 qm_sum 1.0173 | val MSE 225.7709 MAE 11.3299 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0173
+  aux eval full corpus | mono desc MSE 1.0012
+joint epoch [13] | train MSE 235.9375 MAE 11.8963 qm_sum 1.0047 | val MSE 214.5388 MAE 10.9390 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0047
+  aux eval full corpus | mono desc MSE 1.0009
+joint epoch [14] | train MSE 236.8494 MAE 11.9113 qm_sum 0.9885 | val MSE 214.5444 MAE 10.9102 | 3.3s
+  aux train batches | mono desc MSE 0.9885
+  aux eval full corpus | mono desc MSE 1.0004
+joint epoch [15] | train MSE 230.5557 MAE 11.6728 qm_sum 1.0196 | val MSE 213.1512 MAE 10.9255 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0196
+  aux eval full corpus | mono desc MSE 1.0004
+joint epoch [16] | train MSE 225.5607 MAE 11.5828 qm_sum 0.9978 | val MSE 223.8135 MAE 11.1830 | 3.3s
+  aux train batches | mono desc MSE 0.9978
+  aux eval full corpus | mono desc MSE 1.0004
+joint epoch [17] | train MSE 217.3792 MAE 11.2727 qm_sum 1.0356 | val MSE 209.8506 MAE 10.7169 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0356
+  aux eval full corpus | mono desc MSE 1.0003
+joint epoch [18] | train MSE 215.1544 MAE 11.3516 qm_sum 0.9918 | val MSE 210.7755 MAE 10.8857 | 3.2s
+  aux train batches | mono desc MSE 0.9918
+  aux eval full corpus | mono desc MSE 1.0001
+joint epoch [19] | train MSE 211.0381 MAE 11.2286 qm_sum 0.9941 | val MSE 203.1666 MAE 10.6442 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9941
+  aux eval full corpus | mono desc MSE 0.9999
+joint epoch [20] | train MSE 212.3593 MAE 11.1808 qm_sum 1.0013 | val MSE 209.4902 MAE 10.5769 | 3.2s
+  aux train batches | mono desc MSE 1.0013
+  aux eval full corpus | mono desc MSE 0.9998
+joint epoch [21] | train MSE 208.8202 MAE 11.0189 qm_sum 0.9998 | val MSE 195.0295 MAE 10.3401 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9998
+  aux eval full corpus | mono desc MSE 0.9996
+joint epoch [22] | train MSE 203.1625 MAE 10.9030 qm_sum 0.9996 | val MSE 213.9601 MAE 10.7444 | 3.2s
+  aux train batches | mono desc MSE 0.9996
+  aux eval full corpus | mono desc MSE 0.9993
+joint epoch [23] | train MSE 207.5031 MAE 10.9973 qm_sum 1.0067 | val MSE 190.6110 MAE 10.2872 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0067
+  aux eval full corpus | mono desc MSE 0.9994
+joint epoch [24] | train MSE 196.3602 MAE 10.7221 qm_sum 1.0226 | val MSE 187.0287 MAE 10.1551 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0226
+  aux eval full corpus | mono desc MSE 0.9992
+joint epoch [25] | train MSE 191.0958 MAE 10.5526 qm_sum 1.0028 | val MSE 195.6535 MAE 10.3272 | 3.2s
+  aux train batches | mono desc MSE 1.0028
+  aux eval full corpus | mono desc MSE 0.9992
+joint epoch [26] | train MSE 194.3704 MAE 10.6274 qm_sum 1.0053 | val MSE 197.6059 MAE 10.3553 | 3.2s
+  aux train batches | mono desc MSE 1.0053
+  aux eval full corpus | mono desc MSE 0.9992
+joint epoch [27] | train MSE 194.5375 MAE 10.6551 qm_sum 0.9962 | val MSE 185.3543 MAE 9.9700 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9962
+  aux eval full corpus | mono desc MSE 0.9988
+joint epoch [28] | train MSE 184.1659 MAE 10.3168 qm_sum 0.9907 | val MSE 189.7453 MAE 10.1328 | 3.2s
+  aux train batches | mono desc MSE 0.9907
+  aux eval full corpus | mono desc MSE 0.9988
+joint epoch [29] | train MSE 187.8985 MAE 10.4344 qm_sum 1.0105 | val MSE 187.2688 MAE 10.0930 | 3.2s
+  aux train batches | mono desc MSE 1.0105
+  aux eval full corpus | mono desc MSE 0.9985
+joint epoch [30] | train MSE 185.5530 MAE 10.3450 qm_sum 1.0081 | val MSE 179.5721 MAE 9.8468 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0081
+  aux eval full corpus | mono desc MSE 0.9984
+joint epoch [31] | train MSE 183.6549 MAE 10.3813 qm_sum 0.9955 | val MSE 177.8488 MAE 9.8444 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9955
+  aux eval full corpus | mono desc MSE 0.9985
+joint epoch [32] | train MSE 183.8999 MAE 10.4548 qm_sum 0.9904 | val MSE 183.5292 MAE 10.1669 | 3.2s
+  aux train batches | mono desc MSE 0.9904
+  aux eval full corpus | mono desc MSE 0.9984
+joint epoch [33] | train MSE 173.3076 MAE 10.1156 qm_sum 0.9911 | val MSE 169.8310 MAE 9.5062 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9911
+  aux eval full corpus | mono desc MSE 0.9981
+joint epoch [34] | train MSE 179.6379 MAE 10.2277 qm_sum 0.9916 | val MSE 168.4252 MAE 9.5300 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9916
+  aux eval full corpus | mono desc MSE 0.9981
+joint epoch [35] | train MSE 175.7920 MAE 10.0736 qm_sum 0.9928 | val MSE 175.1476 MAE 9.7344 | 3.2s
+  aux train batches | mono desc MSE 0.9928
+  aux eval full corpus | mono desc MSE 0.9980
+joint epoch [36] | train MSE 173.0157 MAE 9.9836 qm_sum 1.0069 | val MSE 157.5512 MAE 9.0916 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0069
+  aux eval full corpus | mono desc MSE 0.9978
+joint epoch [37] | train MSE 172.1804 MAE 9.9224 qm_sum 0.9993 | val MSE 166.7924 MAE 9.4642 | 3.2s
+  aux train batches | mono desc MSE 0.9993
+  aux eval full corpus | mono desc MSE 0.9977
+joint epoch [38] | train MSE 167.9387 MAE 9.7454 qm_sum 0.9962 | val MSE 160.9615 MAE 9.0426 | 3.3s
+  aux train batches | mono desc MSE 0.9962
+  aux eval full corpus | mono desc MSE 0.9977
+joint epoch [39] | train MSE 171.3699 MAE 9.9003 qm_sum 0.9881 | val MSE 170.9093 MAE 9.4962 | 3.2s
+  aux train batches | mono desc MSE 0.9881
+  aux eval full corpus | mono desc MSE 0.9976
+joint epoch [40] | train MSE 164.7741 MAE 9.6041 qm_sum 0.9953 | val MSE 160.5207 MAE 9.2286 | 3.2s
+  aux train batches | mono desc MSE 0.9953
+  aux eval full corpus | mono desc MSE 0.9975
+joint epoch [41] | train MSE 163.4121 MAE 9.6323 qm_sum 0.9924 | val MSE 159.1962 MAE 9.0890 | 3.1s
+  aux train batches | mono desc MSE 0.9924
+  aux eval full corpus | mono desc MSE 0.9976
+joint epoch [42] | train MSE 157.5288 MAE 9.4841 qm_sum 0.9884 | val MSE 162.6517 MAE 9.0364 | 3.1s
+  aux train batches | mono desc MSE 0.9884
+  aux eval full corpus | mono desc MSE 0.9974
+joint epoch [43] | train MSE 163.4733 MAE 9.6549 qm_sum 0.9885 | val MSE 154.7835 MAE 8.8890 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9885
+  aux eval full corpus | mono desc MSE 0.9974
+joint epoch [44] | train MSE 160.1737 MAE 9.6369 qm_sum 1.0053 | val MSE 160.6603 MAE 9.1401 | 3.2s
+  aux train batches | mono desc MSE 1.0053
+  aux eval full corpus | mono desc MSE 0.9971
+joint epoch [45] | train MSE 159.3412 MAE 9.4388 qm_sum 1.0294 | val MSE 151.4993 MAE 8.7196 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0294
+  aux eval full corpus | mono desc MSE 0.9971
+joint epoch [46] | train MSE 157.9366 MAE 9.4051 qm_sum 0.9942 | val MSE 154.2210 MAE 8.8575 | 3.2s
+  aux train batches | mono desc MSE 0.9942
+  aux eval full corpus | mono desc MSE 0.9970
+joint epoch [47] | train MSE 150.4730 MAE 9.2422 qm_sum 0.9950 | val MSE 151.5253 MAE 8.5525 | 3.2s
+  aux train batches | mono desc MSE 0.9950
+  aux eval full corpus | mono desc MSE 0.9969
+joint epoch [48] | train MSE 151.3083 MAE 9.2504 qm_sum 0.9882 | val MSE 156.6516 MAE 8.8040 | 3.3s
+  aux train batches | mono desc MSE 0.9882
+  aux eval full corpus | mono desc MSE 0.9967
+joint epoch [49] | train MSE 150.4326 MAE 9.2455 qm_sum 1.0073 | val MSE 153.8536 MAE 8.7682 | 3.2s
+  aux train batches | mono desc MSE 1.0073
+  aux eval full corpus | mono desc MSE 0.9966
+joint epoch [50] | train MSE 153.2454 MAE 9.3501 qm_sum 0.9938 | val MSE 155.5656 MAE 8.6582 | 3.2s
+  aux train batches | mono desc MSE 0.9938
+  aux eval full corpus | mono desc MSE 0.9964
+joint epoch [51] | train MSE 149.6726 MAE 9.2187 qm_sum 0.9921 | val MSE 148.9171 MAE 8.4382 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9921
+  aux eval full corpus | mono desc MSE 0.9965
+joint epoch [52] | train MSE 146.1080 MAE 9.1356 qm_sum 0.9925 | val MSE 145.5969 MAE 8.4839 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9925
+  aux eval full corpus | mono desc MSE 0.9964
+joint epoch [53] | train MSE 150.1213 MAE 9.1620 qm_sum 1.0039 | val MSE 149.5244 MAE 8.7251 | 3.2s
+  aux train batches | mono desc MSE 1.0039
+  aux eval full corpus | mono desc MSE 0.9963
+joint epoch [54] | train MSE 143.3996 MAE 8.9479 qm_sum 1.0013 | val MSE 151.3019 MAE 8.5340 | 3.2s
+  aux train batches | mono desc MSE 1.0013
+  aux eval full corpus | mono desc MSE 0.9962
+joint epoch [55] | train MSE 144.5999 MAE 8.9324 qm_sum 1.0073 | val MSE 146.4697 MAE 8.5023 | 3.2s
+  aux train batches | mono desc MSE 1.0073
+  aux eval full corpus | mono desc MSE 0.9960
+joint epoch [56] | train MSE 144.7264 MAE 9.0222 qm_sum 1.0019 | val MSE 149.1857 MAE 8.5306 | 3.2s
+  aux train batches | mono desc MSE 1.0019
+  aux eval full corpus | mono desc MSE 0.9960
+joint epoch [57] | train MSE 144.2651 MAE 8.9559 qm_sum 0.9894 | val MSE 143.5238 MAE 8.3873 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9894
+  aux eval full corpus | mono desc MSE 0.9959
+joint epoch [58] | train MSE 142.8943 MAE 8.9756 qm_sum 0.9945 | val MSE 143.2009 MAE 8.4872 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9945
+  aux eval full corpus | mono desc MSE 0.9957
+joint epoch [59] | train MSE 138.4155 MAE 8.8729 qm_sum 0.9980 | val MSE 155.0318 MAE 8.7393 | 3.2s
+  aux train batches | mono desc MSE 0.9980
+  aux eval full corpus | mono desc MSE 0.9956
+joint epoch [60] | train MSE 142.0130 MAE 8.8895 qm_sum 0.9931 | val MSE 146.0389 MAE 8.5481 | 3.2s
+  aux train batches | mono desc MSE 0.9931
+  aux eval full corpus | mono desc MSE 0.9955
+joint epoch [61] | train MSE 147.1827 MAE 9.0512 qm_sum 0.9903 | val MSE 135.9141 MAE 8.1548 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9903
+  aux eval full corpus | mono desc MSE 0.9954
+joint epoch [62] | train MSE 135.6106 MAE 8.6474 qm_sum 1.0085 | val MSE 142.0020 MAE 8.3873 | 3.2s
+  aux train batches | mono desc MSE 1.0085
+  aux eval full corpus | mono desc MSE 0.9952
+joint epoch [63] | train MSE 136.2136 MAE 8.7534 qm_sum 1.0046 | val MSE 145.1120 MAE 8.3133 | 3.2s
+  aux train batches | mono desc MSE 1.0046
+  aux eval full corpus | mono desc MSE 0.9951
+joint epoch [64] | train MSE 135.0391 MAE 8.7347 qm_sum 0.9889 | val MSE 138.5201 MAE 8.2298 | 3.2s
+  aux train batches | mono desc MSE 0.9889
+  aux eval full corpus | mono desc MSE 0.9949
+joint epoch [65] | train MSE 142.1690 MAE 8.8479 qm_sum 1.0017 | val MSE 137.9604 MAE 8.0381 | 3.2s
+  aux train batches | mono desc MSE 1.0017
+  aux eval full corpus | mono desc MSE 0.9948
+joint epoch [66] | train MSE 137.0646 MAE 8.6855 qm_sum 1.0084 | val MSE 139.3997 MAE 8.1518 | 3.2s
+  aux train batches | mono desc MSE 1.0084
+  aux eval full corpus | mono desc MSE 0.9948
+joint epoch [67] | train MSE 138.6647 MAE 8.7813 qm_sum 0.9862 | val MSE 129.6559 MAE 7.8375 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9862
+  aux eval full corpus | mono desc MSE 0.9947
+joint epoch [68] | train MSE 132.6694 MAE 8.6159 qm_sum 0.9925 | val MSE 139.9753 MAE 7.9742 | 3.2s
+  aux train batches | mono desc MSE 0.9925
+  aux eval full corpus | mono desc MSE 0.9946
+joint epoch [69] | train MSE 132.3719 MAE 8.5452 qm_sum 0.9872 | val MSE 132.5904 MAE 7.8360 | 3.3s
+  aux train batches | mono desc MSE 0.9872
+  aux eval full corpus | mono desc MSE 0.9942
+joint epoch [70] | train MSE 127.6279 MAE 8.4443 qm_sum 0.9936 | val MSE 134.7053 MAE 7.9526 | 3.2s
+  aux train batches | mono desc MSE 0.9936
+  aux eval full corpus | mono desc MSE 0.9941
+joint epoch [71] | train MSE 129.8452 MAE 8.5208 qm_sum 0.9916 | val MSE 133.4378 MAE 7.9732 | 3.2s
+  aux train batches | mono desc MSE 0.9916
+  aux eval full corpus | mono desc MSE 0.9939
+joint epoch [72] | train MSE 129.8421 MAE 8.4894 qm_sum 1.0054 | val MSE 139.0160 MAE 8.0485 | 3.2s
+  aux train batches | mono desc MSE 1.0054
+  aux eval full corpus | mono desc MSE 0.9939
+joint epoch [73] | train MSE 128.9386 MAE 8.5266 qm_sum 0.9976 | val MSE 130.1296 MAE 7.7566 | 3.2s
+  aux train batches | mono desc MSE 0.9976
+  aux eval full corpus | mono desc MSE 0.9937
+joint epoch [74] | train MSE 129.8395 MAE 8.5699 qm_sum 0.9921 | val MSE 135.1848 MAE 7.8731 | 3.3s
+  aux train batches | mono desc MSE 0.9921
+  aux eval full corpus | mono desc MSE 0.9936
+joint epoch [75] | train MSE 127.4636 MAE 8.4050 qm_sum 0.9855 | val MSE 128.6922 MAE 7.6877 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9855
+  aux eval full corpus | mono desc MSE 0.9932
+joint epoch [76] | train MSE 126.1678 MAE 8.3868 qm_sum 0.9911 | val MSE 130.6238 MAE 7.7304 | 3.2s
+  aux train batches | mono desc MSE 0.9911
+  aux eval full corpus | mono desc MSE 0.9933
+joint epoch [77] | train MSE 125.2737 MAE 8.3700 qm_sum 0.9940 | val MSE 136.2404 MAE 7.7998 | 3.3s
+  aux train batches | mono desc MSE 0.9940
+  aux eval full corpus | mono desc MSE 0.9931
+joint epoch [78] | train MSE 124.7537 MAE 8.3879 qm_sum 0.9788 | val MSE 133.0161 MAE 7.9340 | 3.2s
+  aux train batches | mono desc MSE 0.9788
+  aux eval full corpus | mono desc MSE 0.9927
+joint epoch [79] | train MSE 121.9034 MAE 8.2322 qm_sum 1.0087 | val MSE 137.9233 MAE 8.0060 | 3.2s
+  aux train batches | mono desc MSE 1.0087
+  aux eval full corpus | mono desc MSE 0.9927
+joint epoch [80] | train MSE 124.6097 MAE 8.3198 qm_sum 1.0074 | val MSE 130.2702 MAE 7.8686 | 3.2s
+  aux train batches | mono desc MSE 1.0074
+  aux eval full corpus | mono desc MSE 0.9925
+joint epoch [81] | train MSE 122.7554 MAE 8.2529 qm_sum 0.9894 | val MSE 128.6003 MAE 7.6146 | 3.4s  <- best
+  aux train batches | mono desc MSE 0.9894
+  aux eval full corpus | mono desc MSE 0.9922
+joint epoch [82] | train MSE 123.2719 MAE 8.3238 qm_sum 0.9877 | val MSE 129.1184 MAE 7.5830 | 3.2s
+  aux train batches | mono desc MSE 0.9877
+  aux eval full corpus | mono desc MSE 0.9921
+joint epoch [83] | train MSE 121.8809 MAE 8.1996 qm_sum 0.9975 | val MSE 128.0494 MAE 7.8189 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9975
+  aux eval full corpus | mono desc MSE 0.9918
+joint epoch [84] | train MSE 128.1025 MAE 8.4166 qm_sum 1.0128 | val MSE 126.8893 MAE 7.6698 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0128
+  aux eval full corpus | mono desc MSE 0.9919
+joint epoch [85] | train MSE 119.5967 MAE 8.2003 qm_sum 0.9825 | val MSE 124.3191 MAE 7.4823 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9825
+  aux eval full corpus | mono desc MSE 0.9914
+joint epoch [86] | train MSE 118.0397 MAE 8.1043 qm_sum 0.9945 | val MSE 127.4655 MAE 7.7923 | 3.2s
+  aux train batches | mono desc MSE 0.9945
+  aux eval full corpus | mono desc MSE 0.9915
+joint epoch [87] | train MSE 122.2312 MAE 8.2845 qm_sum 0.9845 | val MSE 126.1717 MAE 7.5382 | 3.3s
+  aux train batches | mono desc MSE 0.9845
+  aux eval full corpus | mono desc MSE 0.9913
+joint epoch [88] | train MSE 113.6130 MAE 8.0332 qm_sum 0.9988 | val MSE 123.3208 MAE 7.5103 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9988
+  aux eval full corpus | mono desc MSE 0.9910
+joint epoch [89] | train MSE 116.9729 MAE 8.1160 qm_sum 0.9887 | val MSE 124.8872 MAE 7.4187 | 3.2s
+  aux train batches | mono desc MSE 0.9887
+  aux eval full corpus | mono desc MSE 0.9907
+joint epoch [90] | train MSE 119.7685 MAE 8.0983 qm_sum 0.9853 | val MSE 124.8260 MAE 7.5247 | 3.1s
+  aux train batches | mono desc MSE 0.9853
+  aux eval full corpus | mono desc MSE 0.9904
+joint epoch [91] | train MSE 116.0214 MAE 7.9102 qm_sum 1.0092 | val MSE 127.0181 MAE 7.3721 | 3.3s
+  aux train batches | mono desc MSE 1.0092
+  aux eval full corpus | mono desc MSE 0.9901
+joint epoch [92] | train MSE 111.6795 MAE 7.8068 qm_sum 0.9909 | val MSE 126.6654 MAE 7.7442 | 3.2s
+  aux train batches | mono desc MSE 0.9909
+  aux eval full corpus | mono desc MSE 0.9898
+joint epoch [93] | train MSE 112.0557 MAE 7.8816 qm_sum 0.9834 | val MSE 125.5373 MAE 7.4666 | 3.2s
+  aux train batches | mono desc MSE 0.9834
+  aux eval full corpus | mono desc MSE 0.9894
+joint epoch [94] | train MSE 114.0547 MAE 7.8547 qm_sum 0.9978 | val MSE 120.4435 MAE 7.6084 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9978
+  aux eval full corpus | mono desc MSE 0.9892
+joint epoch [95] | train MSE 110.6756 MAE 7.8377 qm_sum 0.9837 | val MSE 119.4047 MAE 7.2825 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9837
+  aux eval full corpus | mono desc MSE 0.9890
+joint epoch [96] | train MSE 116.1683 MAE 8.0345 qm_sum 0.9946 | val MSE 121.7998 MAE 7.4547 | 3.2s
+  aux train batches | mono desc MSE 0.9946
+  aux eval full corpus | mono desc MSE 0.9885
+joint epoch [97] | train MSE 112.7500 MAE 7.9282 qm_sum 1.0213 | val MSE 120.2349 MAE 7.4296 | 3.2s
+  aux train batches | mono desc MSE 1.0213
+  aux eval full corpus | mono desc MSE 0.9881
+joint epoch [98] | train MSE 115.4396 MAE 7.9788 qm_sum 0.9817 | val MSE 126.4867 MAE 7.5900 | 3.3s
+  aux train batches | mono desc MSE 0.9817
+  aux eval full corpus | mono desc MSE 0.9880
+joint epoch [99] | train MSE 112.5439 MAE 7.8731 qm_sum 0.9981 | val MSE 121.7749 MAE 7.4314 | 3.3s
+  aux train batches | mono desc MSE 0.9981
+  aux eval full corpus | mono desc MSE 0.9878
+joint epoch [100] | train MSE 108.6002 MAE 7.8802 qm_sum 0.9869 | val MSE 126.1953 MAE 7.5152 | 3.3s
+  aux train batches | mono desc MSE 0.9869
+  aux eval full corpus | mono desc MSE 0.9872
+best val MSE: 119.4047
+using in-memory best weights
+test  R2 0.7743 | RMSE 14.1816 | MAE 10.4306
+test by ligand:
+  AmPhos         n= 480  R2 0.7743 | RMSE 14.1816 | MAE 10.4306
+===== split SM_MonoLOLO_AmPhos | lambda_qm 0.01 | seed 42 =====
+source train: <REPO_ROOT>/data/splits/SM_MonoLOLO_AmPhos/seed42/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_MonoLOLO_AmPhos/seed42/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_MonoLOLO_AmPhos/seed42/test.csv
+seed 42 | train size: 3024 | val size: 336 | test size: 480
+shuffled descriptor targets | monophosphine: 1,531 rows permuted (1,531 moved) | descriptor columns, z-score statistics and initial loss scale unchanged
+QM monophosphine: 1,531 ligands | 190 descriptors | batch 17
+concerted training: all 3024 train rows; validation (336 rows) for checkpoint selection
+trainable params: 619,967 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 947.9994 MAE 25.3584 qm_sum 1.0255 | val MSE 514.4434 MAE 19.1996 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0255
+  aux eval full corpus | mono desc MSE 1.0061
+joint epoch [2] | train MSE 431.2686 MAE 16.8668 qm_sum 1.0003 | val MSE 510.6954 MAE 18.3148 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0003
+  aux eval full corpus | mono desc MSE 1.0049
+joint epoch [3] | train MSE 385.4148 MAE 15.5202 qm_sum 0.9955 | val MSE 427.5714 MAE 16.4699 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9955
+  aux eval full corpus | mono desc MSE 1.0038
+joint epoch [4] | train MSE 354.2734 MAE 14.7969 qm_sum 1.0059 | val MSE 383.3025 MAE 15.0453 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0059
+  aux eval full corpus | mono desc MSE 1.0031
+joint epoch [5] | train MSE 320.5759 MAE 13.8240 qm_sum 1.0102 | val MSE 329.6047 MAE 14.1071 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0102
+  aux eval full corpus | mono desc MSE 1.0032
+joint epoch [6] | train MSE 300.2997 MAE 13.5500 qm_sum 1.0171 | val MSE 307.7037 MAE 13.3496 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0171
+  aux eval full corpus | mono desc MSE 1.0029
+joint epoch [7] | train MSE 280.3022 MAE 13.0551 qm_sum 1.0031 | val MSE 305.5314 MAE 13.1258 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0031
+  aux eval full corpus | mono desc MSE 1.0023
+joint epoch [8] | train MSE 269.6843 MAE 12.7168 qm_sum 1.0160 | val MSE 282.2974 MAE 12.7414 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0160
+  aux eval full corpus | mono desc MSE 1.0024
+joint epoch [9] | train MSE 271.4954 MAE 12.8142 qm_sum 1.0094 | val MSE 292.2406 MAE 12.7651 | 3.4s
+  aux train batches | mono desc MSE 1.0094
+  aux eval full corpus | mono desc MSE 1.0015
+joint epoch [10] | train MSE 260.7210 MAE 12.5139 qm_sum 1.0390 | val MSE 304.1780 MAE 12.9223 | 3.4s
+  aux train batches | mono desc MSE 1.0390
+  aux eval full corpus | mono desc MSE 1.0013
+joint epoch [11] | train MSE 256.4609 MAE 12.4079 qm_sum 0.9893 | val MSE 287.6319 MAE 12.6667 | 3.3s
+  aux train batches | mono desc MSE 0.9893
+  aux eval full corpus | mono desc MSE 1.0011
+joint epoch [12] | train MSE 254.9897 MAE 12.3201 qm_sum 1.0095 | val MSE 269.3885 MAE 12.2837 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0095
+  aux eval full corpus | mono desc MSE 1.0012
+joint epoch [13] | train MSE 241.3096 MAE 12.0673 qm_sum 1.0093 | val MSE 265.8464 MAE 12.2698 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0093
+  aux eval full corpus | mono desc MSE 1.0011
+joint epoch [14] | train MSE 238.2507 MAE 11.9534 qm_sum 0.9888 | val MSE 277.9326 MAE 12.4482 | 3.3s
+  aux train batches | mono desc MSE 0.9888
+  aux eval full corpus | mono desc MSE 1.0006
+joint epoch [15] | train MSE 233.9533 MAE 11.7476 qm_sum 0.9910 | val MSE 262.8268 MAE 11.9711 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9910
+  aux eval full corpus | mono desc MSE 1.0006
+joint epoch [16] | train MSE 224.1029 MAE 11.5044 qm_sum 0.9996 | val MSE 252.0093 MAE 11.8616 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9996
+  aux eval full corpus | mono desc MSE 1.0006
+joint epoch [17] | train MSE 220.7902 MAE 11.4148 qm_sum 1.0050 | val MSE 233.5010 MAE 11.3761 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0050
+  aux eval full corpus | mono desc MSE 1.0003
+joint epoch [18] | train MSE 212.7727 MAE 11.2311 qm_sum 0.9964 | val MSE 227.8536 MAE 11.3408 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9964
+  aux eval full corpus | mono desc MSE 1.0004
+joint epoch [19] | train MSE 204.3899 MAE 10.8807 qm_sum 0.9921 | val MSE 219.9019 MAE 10.9152 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9921
+  aux eval full corpus | mono desc MSE 1.0000
+joint epoch [20] | train MSE 203.0723 MAE 10.9029 qm_sum 0.9941 | val MSE 228.6813 MAE 11.1912 | 3.1s
+  aux train batches | mono desc MSE 0.9941
+  aux eval full corpus | mono desc MSE 1.0003
+joint epoch [21] | train MSE 205.7300 MAE 10.9541 qm_sum 1.0098 | val MSE 219.1408 MAE 10.9716 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0098
+  aux eval full corpus | mono desc MSE 1.0001
+joint epoch [22] | train MSE 197.8914 MAE 10.6927 qm_sum 0.9847 | val MSE 211.0284 MAE 10.8070 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9847
+  aux eval full corpus | mono desc MSE 0.9997
+joint epoch [23] | train MSE 190.6781 MAE 10.4708 qm_sum 0.9967 | val MSE 213.6154 MAE 10.5605 | 3.2s
+  aux train batches | mono desc MSE 0.9967
+  aux eval full corpus | mono desc MSE 0.9996
+joint epoch [24] | train MSE 189.7649 MAE 10.4400 qm_sum 1.0019 | val MSE 203.8921 MAE 10.3405 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0019
+  aux eval full corpus | mono desc MSE 0.9995
+joint epoch [25] | train MSE 192.9559 MAE 10.7055 qm_sum 1.0010 | val MSE 203.8475 MAE 10.3178 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0010
+  aux eval full corpus | mono desc MSE 0.9991
+joint epoch [26] | train MSE 185.2083 MAE 10.4122 qm_sum 1.0035 | val MSE 202.0888 MAE 10.3281 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0035
+  aux eval full corpus | mono desc MSE 0.9992
+joint epoch [27] | train MSE 180.6651 MAE 10.2516 qm_sum 1.0042 | val MSE 199.9418 MAE 10.2884 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0042
+  aux eval full corpus | mono desc MSE 0.9990
+joint epoch [28] | train MSE 177.9512 MAE 10.0747 qm_sum 0.9874 | val MSE 193.6155 MAE 10.0215 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9874
+  aux eval full corpus | mono desc MSE 0.9989
+joint epoch [29] | train MSE 181.6221 MAE 10.2857 qm_sum 1.0076 | val MSE 195.1312 MAE 10.0252 | 3.2s
+  aux train batches | mono desc MSE 1.0076
+  aux eval full corpus | mono desc MSE 0.9986
+joint epoch [30] | train MSE 177.0392 MAE 10.0256 qm_sum 1.0094 | val MSE 195.6348 MAE 10.1769 | 3.4s
+  aux train batches | mono desc MSE 1.0094
+  aux eval full corpus | mono desc MSE 0.9985
+joint epoch [31] | train MSE 170.9487 MAE 9.8655 qm_sum 0.9894 | val MSE 188.1776 MAE 9.8199 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9894
+  aux eval full corpus | mono desc MSE 0.9984
+joint epoch [32] | train MSE 171.7336 MAE 9.9397 qm_sum 0.9952 | val MSE 185.7607 MAE 9.7246 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9952
+  aux eval full corpus | mono desc MSE 0.9984
+joint epoch [33] | train MSE 171.9268 MAE 9.8620 qm_sum 0.9951 | val MSE 179.3817 MAE 9.5837 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9951
+  aux eval full corpus | mono desc MSE 0.9981
+joint epoch [34] | train MSE 166.8594 MAE 9.7065 qm_sum 0.9952 | val MSE 177.1491 MAE 9.4151 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9952
+  aux eval full corpus | mono desc MSE 0.9978
+joint epoch [35] | train MSE 162.1442 MAE 9.6544 qm_sum 1.0100 | val MSE 175.6731 MAE 9.4252 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0100
+  aux eval full corpus | mono desc MSE 0.9977
+joint epoch [36] | train MSE 161.2255 MAE 9.5486 qm_sum 0.9890 | val MSE 180.3609 MAE 9.4886 | 3.2s
+  aux train batches | mono desc MSE 0.9890
+  aux eval full corpus | mono desc MSE 0.9975
+joint epoch [37] | train MSE 154.6350 MAE 9.2964 qm_sum 1.0009 | val MSE 182.4650 MAE 9.6614 | 3.3s
+  aux train batches | mono desc MSE 1.0009
+  aux eval full corpus | mono desc MSE 0.9974
+joint epoch [38] | train MSE 155.3072 MAE 9.3905 qm_sum 0.9952 | val MSE 172.9869 MAE 9.1261 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9952
+  aux eval full corpus | mono desc MSE 0.9972
+joint epoch [39] | train MSE 151.2704 MAE 9.2256 qm_sum 1.0095 | val MSE 179.2161 MAE 9.3951 | 3.2s
+  aux train batches | mono desc MSE 1.0095
+  aux eval full corpus | mono desc MSE 0.9971
+joint epoch [40] | train MSE 157.4703 MAE 9.4631 qm_sum 1.0175 | val MSE 169.4926 MAE 9.0119 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0175
+  aux eval full corpus | mono desc MSE 0.9971
+joint epoch [41] | train MSE 153.8608 MAE 9.2797 qm_sum 0.9905 | val MSE 172.1929 MAE 9.0894 | 3.3s
+  aux train batches | mono desc MSE 0.9905
+  aux eval full corpus | mono desc MSE 0.9970
+joint epoch [42] | train MSE 152.8702 MAE 9.2968 qm_sum 0.9891 | val MSE 173.9933 MAE 9.3343 | 3.3s
+  aux train batches | mono desc MSE 0.9891
+  aux eval full corpus | mono desc MSE 0.9967
+joint epoch [43] | train MSE 157.0781 MAE 9.3622 qm_sum 0.9914 | val MSE 178.7855 MAE 9.2922 | 3.2s
+  aux train batches | mono desc MSE 0.9914
+  aux eval full corpus | mono desc MSE 0.9966
+joint epoch [44] | train MSE 149.3508 MAE 9.1160 qm_sum 1.0001 | val MSE 163.7911 MAE 8.9253 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0001
+  aux eval full corpus | mono desc MSE 0.9966
+joint epoch [45] | train MSE 148.4250 MAE 9.1002 qm_sum 1.0122 | val MSE 175.3091 MAE 9.1919 | 3.2s
+  aux train batches | mono desc MSE 1.0122
+  aux eval full corpus | mono desc MSE 0.9966
+joint epoch [46] | train MSE 143.4295 MAE 9.0603 qm_sum 1.0019 | val MSE 168.9286 MAE 8.9275 | 3.3s
+  aux train batches | mono desc MSE 1.0019
+  aux eval full corpus | mono desc MSE 0.9964
+joint epoch [47] | train MSE 142.1267 MAE 8.9319 qm_sum 1.0016 | val MSE 168.6239 MAE 8.8287 | 3.3s
+  aux train batches | mono desc MSE 1.0016
+  aux eval full corpus | mono desc MSE 0.9961
+joint epoch [48] | train MSE 143.1581 MAE 8.9506 qm_sum 0.9958 | val MSE 166.2683 MAE 8.7447 | 3.3s
+  aux train batches | mono desc MSE 0.9958
+  aux eval full corpus | mono desc MSE 0.9960
+joint epoch [49] | train MSE 143.1176 MAE 8.9560 qm_sum 1.0057 | val MSE 165.7789 MAE 8.8964 | 3.3s
+  aux train batches | mono desc MSE 1.0057
+  aux eval full corpus | mono desc MSE 0.9958
+joint epoch [50] | train MSE 139.2238 MAE 8.8043 qm_sum 0.9985 | val MSE 172.9444 MAE 9.0970 | 3.2s
+  aux train batches | mono desc MSE 0.9985
+  aux eval full corpus | mono desc MSE 0.9958
+joint epoch [51] | train MSE 139.9996 MAE 8.8270 qm_sum 1.0023 | val MSE 160.5406 MAE 8.6673 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0023
+  aux eval full corpus | mono desc MSE 0.9955
+joint epoch [52] | train MSE 140.4360 MAE 8.8197 qm_sum 0.9946 | val MSE 159.0076 MAE 8.6189 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9946
+  aux eval full corpus | mono desc MSE 0.9955
+joint epoch [53] | train MSE 136.3213 MAE 8.7156 qm_sum 1.0063 | val MSE 159.0566 MAE 8.4937 | 3.1s
+  aux train batches | mono desc MSE 1.0063
+  aux eval full corpus | mono desc MSE 0.9952
+joint epoch [54] | train MSE 140.2188 MAE 8.8521 qm_sum 1.0025 | val MSE 162.6502 MAE 8.5868 | 3.2s
+  aux train batches | mono desc MSE 1.0025
+  aux eval full corpus | mono desc MSE 0.9952
+joint epoch [55] | train MSE 130.9278 MAE 8.5277 qm_sum 0.9950 | val MSE 156.4019 MAE 8.4217 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9950
+  aux eval full corpus | mono desc MSE 0.9950
+joint epoch [56] | train MSE 135.0801 MAE 8.7029 qm_sum 1.0728 | val MSE 162.8484 MAE 8.6516 | 3.2s
+  aux train batches | mono desc MSE 1.0728
+  aux eval full corpus | mono desc MSE 0.9947
+joint epoch [57] | train MSE 134.9798 MAE 8.6151 qm_sum 0.9850 | val MSE 159.6026 MAE 8.4406 | 3.2s
+  aux train batches | mono desc MSE 0.9850
+  aux eval full corpus | mono desc MSE 0.9946
+joint epoch [58] | train MSE 135.9496 MAE 8.6951 qm_sum 0.9960 | val MSE 155.2834 MAE 8.3823 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9960
+  aux eval full corpus | mono desc MSE 0.9944
+joint epoch [59] | train MSE 130.9336 MAE 8.5226 qm_sum 0.9895 | val MSE 160.5542 MAE 8.5168 | 3.2s
+  aux train batches | mono desc MSE 0.9895
+  aux eval full corpus | mono desc MSE 0.9943
+joint epoch [60] | train MSE 132.9185 MAE 8.6295 qm_sum 1.0050 | val MSE 154.9186 MAE 8.4206 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0050
+  aux eval full corpus | mono desc MSE 0.9942
+joint epoch [61] | train MSE 131.4879 MAE 8.4879 qm_sum 1.0007 | val MSE 160.7670 MAE 8.6693 | 3.3s
+  aux train batches | mono desc MSE 1.0007
+  aux eval full corpus | mono desc MSE 0.9940
+joint epoch [62] | train MSE 134.1709 MAE 8.6655 qm_sum 0.9927 | val MSE 150.6740 MAE 8.2144 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9927
+  aux eval full corpus | mono desc MSE 0.9938
+joint epoch [63] | train MSE 125.9783 MAE 8.3718 qm_sum 0.9985 | val MSE 146.0101 MAE 7.9577 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9985
+  aux eval full corpus | mono desc MSE 0.9936
+joint epoch [64] | train MSE 129.5571 MAE 8.5157 qm_sum 0.9911 | val MSE 150.2102 MAE 8.2129 | 3.3s
+  aux train batches | mono desc MSE 0.9911
+  aux eval full corpus | mono desc MSE 0.9935
+joint epoch [65] | train MSE 126.6496 MAE 8.4187 qm_sum 0.9899 | val MSE 153.2633 MAE 8.2061 | 3.2s
+  aux train batches | mono desc MSE 0.9899
+  aux eval full corpus | mono desc MSE 0.9932
+joint epoch [66] | train MSE 124.1471 MAE 8.3224 qm_sum 0.9814 | val MSE 147.2071 MAE 7.8435 | 3.2s
+  aux train batches | mono desc MSE 0.9814
+  aux eval full corpus | mono desc MSE 0.9931
+joint epoch [67] | train MSE 123.4253 MAE 8.2523 qm_sum 0.9918 | val MSE 145.6983 MAE 7.9879 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9918
+  aux eval full corpus | mono desc MSE 0.9929
+joint epoch [68] | train MSE 124.1344 MAE 8.3329 qm_sum 0.9860 | val MSE 153.9560 MAE 8.0721 | 3.3s
+  aux train batches | mono desc MSE 0.9860
+  aux eval full corpus | mono desc MSE 0.9926
+joint epoch [69] | train MSE 125.1757 MAE 8.2689 qm_sum 0.9900 | val MSE 154.4533 MAE 8.2614 | 3.2s
+  aux train batches | mono desc MSE 0.9900
+  aux eval full corpus | mono desc MSE 0.9926
+joint epoch [70] | train MSE 124.6749 MAE 8.2882 qm_sum 1.0043 | val MSE 148.3794 MAE 7.9945 | 3.2s
+  aux train batches | mono desc MSE 1.0043
+  aux eval full corpus | mono desc MSE 0.9924
+joint epoch [71] | train MSE 122.3053 MAE 8.2447 qm_sum 0.9874 | val MSE 141.5010 MAE 7.7659 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9874
+  aux eval full corpus | mono desc MSE 0.9920
+joint epoch [72] | train MSE 120.0277 MAE 8.1727 qm_sum 0.9896 | val MSE 152.7300 MAE 8.1171 | 3.2s
+  aux train batches | mono desc MSE 0.9896
+  aux eval full corpus | mono desc MSE 0.9918
+joint epoch [73] | train MSE 121.8069 MAE 8.2152 qm_sum 0.9898 | val MSE 158.3641 MAE 8.4307 | 3.2s
+  aux train batches | mono desc MSE 0.9898
+  aux eval full corpus | mono desc MSE 0.9917
+joint epoch [74] | train MSE 125.3323 MAE 8.3504 qm_sum 1.0170 | val MSE 145.1593 MAE 8.1475 | 3.1s
+  aux train batches | mono desc MSE 1.0170
+  aux eval full corpus | mono desc MSE 0.9915
+joint epoch [75] | train MSE 114.1997 MAE 8.0003 qm_sum 0.9885 | val MSE 142.9576 MAE 7.8920 | 3.2s
+  aux train batches | mono desc MSE 0.9885
+  aux eval full corpus | mono desc MSE 0.9913
+joint epoch [76] | train MSE 119.7361 MAE 8.1148 qm_sum 0.9845 | val MSE 141.6881 MAE 7.9964 | 3.2s
+  aux train batches | mono desc MSE 0.9845
+  aux eval full corpus | mono desc MSE 0.9913
+joint epoch [77] | train MSE 121.2499 MAE 8.2014 qm_sum 0.9941 | val MSE 144.8127 MAE 7.8912 | 3.2s
+  aux train batches | mono desc MSE 0.9941
+  aux eval full corpus | mono desc MSE 0.9908
+joint epoch [78] | train MSE 120.8538 MAE 8.1634 qm_sum 0.9905 | val MSE 147.6315 MAE 8.0768 | 3.2s
+  aux train batches | mono desc MSE 0.9905
+  aux eval full corpus | mono desc MSE 0.9910
+joint epoch [79] | train MSE 119.3239 MAE 8.1696 qm_sum 0.9951 | val MSE 146.9840 MAE 7.9532 | 3.1s
+  aux train batches | mono desc MSE 0.9951
+  aux eval full corpus | mono desc MSE 0.9906
+joint epoch [80] | train MSE 115.9143 MAE 7.9762 qm_sum 0.9889 | val MSE 138.8209 MAE 7.7394 | 3.5s  <- best
+  aux train batches | mono desc MSE 0.9889
+  aux eval full corpus | mono desc MSE 0.9901
+joint epoch [81] | train MSE 109.4797 MAE 7.8140 qm_sum 0.9998 | val MSE 142.5093 MAE 7.9190 | 3.4s
+  aux train batches | mono desc MSE 0.9998
+  aux eval full corpus | mono desc MSE 0.9898
+joint epoch [82] | train MSE 114.9307 MAE 7.9298 qm_sum 0.9912 | val MSE 139.0535 MAE 7.7560 | 3.2s
+  aux train batches | mono desc MSE 0.9912
+  aux eval full corpus | mono desc MSE 0.9897
+joint epoch [83] | train MSE 111.2795 MAE 7.8395 qm_sum 0.9997 | val MSE 140.9324 MAE 7.7452 | 3.3s
+  aux train batches | mono desc MSE 0.9997
+  aux eval full corpus | mono desc MSE 0.9894
+joint epoch [84] | train MSE 112.0157 MAE 7.9082 qm_sum 0.9911 | val MSE 144.8998 MAE 7.9245 | 3.3s
+  aux train batches | mono desc MSE 0.9911
+  aux eval full corpus | mono desc MSE 0.9892
+joint epoch [85] | train MSE 107.4533 MAE 7.6934 qm_sum 0.9838 | val MSE 137.7335 MAE 7.7197 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9838
+  aux eval full corpus | mono desc MSE 0.9888
+joint epoch [86] | train MSE 109.7815 MAE 7.7350 qm_sum 0.9915 | val MSE 143.2409 MAE 7.8701 | 3.2s
+  aux train batches | mono desc MSE 0.9915
+  aux eval full corpus | mono desc MSE 0.9886
+joint epoch [87] | train MSE 109.3471 MAE 7.6782 qm_sum 0.9893 | val MSE 147.1380 MAE 8.0638 | 3.2s
+  aux train batches | mono desc MSE 0.9893
+  aux eval full corpus | mono desc MSE 0.9883
+joint epoch [88] | train MSE 110.9189 MAE 7.8839 qm_sum 1.0177 | val MSE 140.7547 MAE 7.7538 | 3.2s
+  aux train batches | mono desc MSE 1.0177
+  aux eval full corpus | mono desc MSE 0.9880
+joint epoch [89] | train MSE 113.5982 MAE 7.9147 qm_sum 0.9847 | val MSE 138.1473 MAE 7.7131 | 3.2s
+  aux train batches | mono desc MSE 0.9847
+  aux eval full corpus | mono desc MSE 0.9880
+joint epoch [90] | train MSE 110.6976 MAE 7.7798 qm_sum 1.0126 | val MSE 139.8351 MAE 7.6780 | 3.2s
+  aux train batches | mono desc MSE 1.0126
+  aux eval full corpus | mono desc MSE 0.9878
+joint epoch [91] | train MSE 108.9397 MAE 7.7758 qm_sum 0.9881 | val MSE 140.1281 MAE 7.8122 | 3.2s
+  aux train batches | mono desc MSE 0.9881
+  aux eval full corpus | mono desc MSE 0.9874
+joint epoch [92] | train MSE 109.8354 MAE 7.7766 qm_sum 0.9771 | val MSE 137.3984 MAE 7.7359 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9771
+  aux eval full corpus | mono desc MSE 0.9872
+joint epoch [93] | train MSE 102.1634 MAE 7.5421 qm_sum 0.9995 | val MSE 135.6568 MAE 7.6026 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9995
+  aux eval full corpus | mono desc MSE 0.9869
+joint epoch [94] | train MSE 107.0379 MAE 7.6902 qm_sum 0.9789 | val MSE 133.2118 MAE 7.4242 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9789
+  aux eval full corpus | mono desc MSE 0.9864
+joint epoch [95] | train MSE 109.6625 MAE 7.7861 qm_sum 0.9871 | val MSE 147.2910 MAE 7.9566 | 3.2s
+  aux train batches | mono desc MSE 0.9871
+  aux eval full corpus | mono desc MSE 0.9859
+joint epoch [96] | train MSE 105.8516 MAE 7.6492 qm_sum 0.9864 | val MSE 144.7604 MAE 7.8654 | 3.2s
+  aux train batches | mono desc MSE 0.9864
+  aux eval full corpus | mono desc MSE 0.9855
+joint epoch [97] | train MSE 102.7673 MAE 7.5150 qm_sum 1.0120 | val MSE 134.1896 MAE 7.4820 | 3.2s
+  aux train batches | mono desc MSE 1.0120
+  aux eval full corpus | mono desc MSE 0.9852
+joint epoch [98] | train MSE 105.3464 MAE 7.5458 qm_sum 0.9892 | val MSE 142.0122 MAE 7.7990 | 3.4s
+  aux train batches | mono desc MSE 0.9892
+  aux eval full corpus | mono desc MSE 0.9851
+joint epoch [99] | train MSE 107.0234 MAE 7.5967 qm_sum 0.9864 | val MSE 137.4353 MAE 7.6123 | 3.3s
+  aux train batches | mono desc MSE 0.9864
+  aux eval full corpus | mono desc MSE 0.9845
+joint epoch [100] | train MSE 104.6205 MAE 7.6086 qm_sum 0.9822 | val MSE 139.1462 MAE 7.8152 | 3.3s
+  aux train batches | mono desc MSE 0.9822
+  aux eval full corpus | mono desc MSE 0.9840
+best val MSE: 133.2118
+using in-memory best weights
+test  R2 0.7618 | RMSE 14.5704 | MAE 10.8103
+test by ligand:
+  AmPhos         n= 480  R2 0.7618 | RMSE 14.5704 | MAE 10.8103
+===== split SM_MonoLOLO_AmPhos | lambda_qm 0.01 | seed 43 =====
+source train: <REPO_ROOT>/data/splits/SM_MonoLOLO_AmPhos/seed43/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_MonoLOLO_AmPhos/seed43/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_MonoLOLO_AmPhos/seed43/test.csv
+seed 43 | train size: 3024 | val size: 336 | test size: 480
+shuffled descriptor targets | monophosphine: 1,531 rows permuted (1,530 moved) | descriptor columns, z-score statistics and initial loss scale unchanged
+QM monophosphine: 1,531 ligands | 190 descriptors | batch 17
+concerted training: all 3024 train rows; validation (336 rows) for checkpoint selection
+trainable params: 619,967 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 912.3874 MAE 25.2141 qm_sum 1.0313 | val MSE 502.1732 MAE 18.7866 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0313
+  aux eval full corpus | mono desc MSE 1.0077
+joint epoch [2] | train MSE 437.3094 MAE 16.7486 qm_sum 1.0025 | val MSE 363.1186 MAE 15.1087 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0025
+  aux eval full corpus | mono desc MSE 1.0056
+joint epoch [3] | train MSE 390.0068 MAE 15.5679 qm_sum 1.0044 | val MSE 331.8052 MAE 14.2081 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0044
+  aux eval full corpus | mono desc MSE 1.0043
+joint epoch [4] | train MSE 355.7835 MAE 14.7727 qm_sum 1.0014 | val MSE 305.2660 MAE 13.3814 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0014
+  aux eval full corpus | mono desc MSE 1.0038
+joint epoch [5] | train MSE 331.0656 MAE 14.2379 qm_sum 0.9992 | val MSE 267.7061 MAE 12.4240 | 3.4s  <- best
+  aux train batches | mono desc MSE 0.9992
+  aux eval full corpus | mono desc MSE 1.0037
+joint epoch [6] | train MSE 315.4431 MAE 13.8757 qm_sum 1.0249 | val MSE 337.3992 MAE 14.9288 | 3.3s
+  aux train batches | mono desc MSE 1.0249
+  aux eval full corpus | mono desc MSE 1.0031
+joint epoch [7] | train MSE 292.4917 MAE 13.3500 qm_sum 1.0142 | val MSE 249.1625 MAE 12.2386 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0142
+  aux eval full corpus | mono desc MSE 1.0025
+joint epoch [8] | train MSE 279.1871 MAE 12.9697 qm_sum 0.9956 | val MSE 222.4513 MAE 11.3508 | 3.4s  <- best
+  aux train batches | mono desc MSE 0.9956
+  aux eval full corpus | mono desc MSE 1.0021
+joint epoch [9] | train MSE 265.0774 MAE 12.6811 qm_sum 0.9939 | val MSE 227.4403 MAE 11.7941 | 3.3s
+  aux train batches | mono desc MSE 0.9939
+  aux eval full corpus | mono desc MSE 1.0022
+joint epoch [10] | train MSE 261.8767 MAE 12.5619 qm_sum 0.9943 | val MSE 232.0670 MAE 11.9223 | 3.3s
+  aux train batches | mono desc MSE 0.9943
+  aux eval full corpus | mono desc MSE 1.0018
+joint epoch [11] | train MSE 252.4265 MAE 12.3866 qm_sum 1.0213 | val MSE 201.0399 MAE 10.9448 | 3.4s  <- best
+  aux train batches | mono desc MSE 1.0213
+  aux eval full corpus | mono desc MSE 1.0018
+joint epoch [12] | train MSE 245.0047 MAE 12.1593 qm_sum 1.0010 | val MSE 206.4542 MAE 11.2916 | 3.3s
+  aux train batches | mono desc MSE 1.0010
+  aux eval full corpus | mono desc MSE 1.0013
+joint epoch [13] | train MSE 236.5211 MAE 11.9073 qm_sum 0.9929 | val MSE 187.2137 MAE 10.5205 | 3.4s  <- best
+  aux train batches | mono desc MSE 0.9929
+  aux eval full corpus | mono desc MSE 1.0014
+joint epoch [14] | train MSE 232.0666 MAE 11.8887 qm_sum 1.0123 | val MSE 180.2809 MAE 10.3180 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0123
+  aux eval full corpus | mono desc MSE 1.0008
+joint epoch [15] | train MSE 230.6253 MAE 11.7136 qm_sum 1.0164 | val MSE 174.2165 MAE 10.0803 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0164
+  aux eval full corpus | mono desc MSE 1.0008
+joint epoch [16] | train MSE 216.0007 MAE 11.4018 qm_sum 1.0007 | val MSE 180.2993 MAE 10.4543 | 3.3s
+  aux train batches | mono desc MSE 1.0007
+  aux eval full corpus | mono desc MSE 1.0005
+joint epoch [17] | train MSE 223.1151 MAE 11.5118 qm_sum 1.0019 | val MSE 181.0884 MAE 10.3870 | 3.1s
+  aux train batches | mono desc MSE 1.0019
+  aux eval full corpus | mono desc MSE 1.0003
+joint epoch [18] | train MSE 218.1217 MAE 11.4153 qm_sum 1.0057 | val MSE 173.4570 MAE 10.1520 | 3.1s  <- best
+  aux train batches | mono desc MSE 1.0057
+  aux eval full corpus | mono desc MSE 1.0003
+joint epoch [19] | train MSE 210.2878 MAE 11.1539 qm_sum 0.9990 | val MSE 171.9411 MAE 9.9797 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9990
+  aux eval full corpus | mono desc MSE 1.0000
+joint epoch [20] | train MSE 206.7538 MAE 11.0687 qm_sum 1.0037 | val MSE 163.6602 MAE 9.7180 | 3.1s  <- best
+  aux train batches | mono desc MSE 1.0037
+  aux eval full corpus | mono desc MSE 0.9998
+joint epoch [21] | train MSE 204.6621 MAE 10.9518 qm_sum 0.9991 | val MSE 164.6330 MAE 9.6803 | 3.2s
+  aux train batches | mono desc MSE 0.9991
+  aux eval full corpus | mono desc MSE 0.9998
+joint epoch [22] | train MSE 203.9661 MAE 10.9972 qm_sum 0.9919 | val MSE 168.6492 MAE 9.8303 | 3.1s
+  aux train batches | mono desc MSE 0.9919
+  aux eval full corpus | mono desc MSE 0.9994
+joint epoch [23] | train MSE 198.0629 MAE 10.8119 qm_sum 0.9904 | val MSE 164.4981 MAE 9.9095 | 3.1s
+  aux train batches | mono desc MSE 0.9904
+  aux eval full corpus | mono desc MSE 0.9994
+joint epoch [24] | train MSE 197.3046 MAE 10.6651 qm_sum 1.0036 | val MSE 161.4017 MAE 9.4031 | 3.1s  <- best
+  aux train batches | mono desc MSE 1.0036
+  aux eval full corpus | mono desc MSE 0.9992
+joint epoch [25] | train MSE 191.2998 MAE 10.5825 qm_sum 1.0128 | val MSE 158.5723 MAE 9.5324 | 3.1s  <- best
+  aux train batches | mono desc MSE 1.0128
+  aux eval full corpus | mono desc MSE 0.9993
+joint epoch [26] | train MSE 190.9804 MAE 10.4703 qm_sum 0.9899 | val MSE 155.2063 MAE 9.4564 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9899
+  aux eval full corpus | mono desc MSE 0.9990
+joint epoch [27] | train MSE 195.3849 MAE 10.5834 qm_sum 0.9951 | val MSE 171.9965 MAE 10.1748 | 3.1s
+  aux train batches | mono desc MSE 0.9951
+  aux eval full corpus | mono desc MSE 0.9990
+joint epoch [28] | train MSE 187.9527 MAE 10.4584 qm_sum 1.0395 | val MSE 150.4116 MAE 9.0914 | 3.0s  <- best
+  aux train batches | mono desc MSE 1.0395
+  aux eval full corpus | mono desc MSE 0.9991
+joint epoch [29] | train MSE 184.8202 MAE 10.2910 qm_sum 0.9964 | val MSE 158.7945 MAE 9.3039 | 3.1s
+  aux train batches | mono desc MSE 0.9964
+  aux eval full corpus | mono desc MSE 0.9991
+joint epoch [30] | train MSE 174.9734 MAE 10.0625 qm_sum 0.9896 | val MSE 151.2979 MAE 9.3616 | 3.1s
+  aux train batches | mono desc MSE 0.9896
+  aux eval full corpus | mono desc MSE 0.9985
+joint epoch [31] | train MSE 178.1597 MAE 10.0880 qm_sum 0.9900 | val MSE 143.1919 MAE 8.7552 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9900
+  aux eval full corpus | mono desc MSE 0.9983
+joint epoch [32] | train MSE 174.5506 MAE 10.0256 qm_sum 0.9904 | val MSE 146.1005 MAE 8.6966 | 3.2s
+  aux train batches | mono desc MSE 0.9904
+  aux eval full corpus | mono desc MSE 0.9982
+joint epoch [33] | train MSE 169.5675 MAE 9.8482 qm_sum 1.0159 | val MSE 143.6000 MAE 8.7359 | 3.1s
+  aux train batches | mono desc MSE 1.0159
+  aux eval full corpus | mono desc MSE 0.9982
+joint epoch [34] | train MSE 168.9569 MAE 9.8194 qm_sum 0.9948 | val MSE 141.8834 MAE 8.4916 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9948
+  aux eval full corpus | mono desc MSE 0.9979
+joint epoch [35] | train MSE 172.3478 MAE 9.8578 qm_sum 0.9940 | val MSE 153.3358 MAE 9.0574 | 3.0s
+  aux train batches | mono desc MSE 0.9940
+  aux eval full corpus | mono desc MSE 0.9979
+joint epoch [36] | train MSE 171.5546 MAE 9.9054 qm_sum 0.9895 | val MSE 152.1220 MAE 8.9547 | 3.0s
+  aux train batches | mono desc MSE 0.9895
+  aux eval full corpus | mono desc MSE 0.9979
+joint epoch [37] | train MSE 163.6144 MAE 9.5750 qm_sum 0.9915 | val MSE 134.0195 MAE 8.1582 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9915
+  aux eval full corpus | mono desc MSE 0.9976
+joint epoch [38] | train MSE 165.1655 MAE 9.6755 qm_sum 0.9998 | val MSE 143.2987 MAE 8.5759 | 3.1s
+  aux train batches | mono desc MSE 0.9998
+  aux eval full corpus | mono desc MSE 0.9974
+joint epoch [39] | train MSE 160.5871 MAE 9.4535 qm_sum 1.0036 | val MSE 148.9380 MAE 8.8865 | 3.0s
+  aux train batches | mono desc MSE 1.0036
+  aux eval full corpus | mono desc MSE 0.9973
+joint epoch [40] | train MSE 161.1403 MAE 9.4977 qm_sum 0.9985 | val MSE 141.8188 MAE 8.6580 | 3.1s
+  aux train batches | mono desc MSE 0.9985
+  aux eval full corpus | mono desc MSE 0.9971
+joint epoch [41] | train MSE 158.2639 MAE 9.4154 qm_sum 1.0059 | val MSE 141.4875 MAE 8.5741 | 3.1s
+  aux train batches | mono desc MSE 1.0059
+  aux eval full corpus | mono desc MSE 0.9969
+joint epoch [42] | train MSE 153.1426 MAE 9.1912 qm_sum 0.9970 | val MSE 139.8070 MAE 8.7185 | 3.1s
+  aux train batches | mono desc MSE 0.9970
+  aux eval full corpus | mono desc MSE 0.9968
+joint epoch [43] | train MSE 150.5358 MAE 9.2087 qm_sum 1.0189 | val MSE 133.8816 MAE 8.1350 | 3.1s  <- best
+  aux train batches | mono desc MSE 1.0189
+  aux eval full corpus | mono desc MSE 0.9967
+joint epoch [44] | train MSE 149.3483 MAE 9.1378 qm_sum 0.9895 | val MSE 132.2116 MAE 8.0499 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9895
+  aux eval full corpus | mono desc MSE 0.9965
+joint epoch [45] | train MSE 152.5316 MAE 9.2777 qm_sum 0.9992 | val MSE 132.1584 MAE 8.0610 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9992
+  aux eval full corpus | mono desc MSE 0.9964
+joint epoch [46] | train MSE 155.2524 MAE 9.2842 qm_sum 1.0008 | val MSE 141.3318 MAE 8.2138 | 3.1s
+  aux train batches | mono desc MSE 1.0008
+  aux eval full corpus | mono desc MSE 0.9965
+joint epoch [47] | train MSE 151.3248 MAE 9.1812 qm_sum 0.9864 | val MSE 134.6632 MAE 8.1212 | 3.1s
+  aux train batches | mono desc MSE 0.9864
+  aux eval full corpus | mono desc MSE 0.9962
+joint epoch [48] | train MSE 149.1182 MAE 9.1213 qm_sum 1.0085 | val MSE 135.1486 MAE 8.2368 | 3.1s
+  aux train batches | mono desc MSE 1.0085
+  aux eval full corpus | mono desc MSE 0.9959
+joint epoch [49] | train MSE 148.6727 MAE 9.0550 qm_sum 1.0122 | val MSE 135.8268 MAE 8.4416 | 3.1s
+  aux train batches | mono desc MSE 1.0122
+  aux eval full corpus | mono desc MSE 0.9959
+joint epoch [50] | train MSE 147.4251 MAE 8.9516 qm_sum 1.0032 | val MSE 144.3146 MAE 8.4121 | 3.1s
+  aux train batches | mono desc MSE 1.0032
+  aux eval full corpus | mono desc MSE 0.9956
+joint epoch [51] | train MSE 141.1356 MAE 8.8571 qm_sum 1.0017 | val MSE 134.0370 MAE 7.9697 | 3.1s
+  aux train batches | mono desc MSE 1.0017
+  aux eval full corpus | mono desc MSE 0.9955
+joint epoch [52] | train MSE 143.9454 MAE 8.9539 qm_sum 0.9900 | val MSE 129.8392 MAE 8.0377 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9900
+  aux eval full corpus | mono desc MSE 0.9953
+joint epoch [53] | train MSE 148.4242 MAE 9.1348 qm_sum 0.9991 | val MSE 134.5571 MAE 8.1132 | 3.2s
+  aux train batches | mono desc MSE 0.9991
+  aux eval full corpus | mono desc MSE 0.9952
+joint epoch [54] | train MSE 141.4269 MAE 8.8051 qm_sum 1.0022 | val MSE 128.8837 MAE 7.7680 | 3.0s  <- best
+  aux train batches | mono desc MSE 1.0022
+  aux eval full corpus | mono desc MSE 0.9950
+joint epoch [55] | train MSE 141.6153 MAE 8.8721 qm_sum 0.9970 | val MSE 130.6396 MAE 7.9769 | 3.2s
+  aux train batches | mono desc MSE 0.9970
+  aux eval full corpus | mono desc MSE 0.9948
+joint epoch [56] | train MSE 141.0342 MAE 8.8010 qm_sum 0.9922 | val MSE 128.4919 MAE 8.0022 | 3.0s  <- best
+  aux train batches | mono desc MSE 0.9922
+  aux eval full corpus | mono desc MSE 0.9946
+joint epoch [57] | train MSE 140.6582 MAE 8.8843 qm_sum 0.9983 | val MSE 129.7781 MAE 7.9234 | 3.0s
+  aux train batches | mono desc MSE 0.9983
+  aux eval full corpus | mono desc MSE 0.9944
+joint epoch [58] | train MSE 141.1953 MAE 8.8663 qm_sum 0.9938 | val MSE 129.9912 MAE 7.8356 | 3.0s
+  aux train batches | mono desc MSE 0.9938
+  aux eval full corpus | mono desc MSE 0.9942
+joint epoch [59] | train MSE 136.4318 MAE 8.7063 qm_sum 0.9972 | val MSE 130.7946 MAE 7.9081 | 3.0s
+  aux train batches | mono desc MSE 0.9972
+  aux eval full corpus | mono desc MSE 0.9940
+joint epoch [60] | train MSE 136.7536 MAE 8.7002 qm_sum 0.9975 | val MSE 129.3854 MAE 7.8909 | 3.0s
+  aux train batches | mono desc MSE 0.9975
+  aux eval full corpus | mono desc MSE 0.9938
+joint epoch [61] | train MSE 129.9554 MAE 8.4531 qm_sum 0.9954 | val MSE 127.9285 MAE 7.9267 | 2.9s  <- best
+  aux train batches | mono desc MSE 0.9954
+  aux eval full corpus | mono desc MSE 0.9937
+joint epoch [62] | train MSE 137.4803 MAE 8.6714 qm_sum 0.9845 | val MSE 124.2465 MAE 7.8510 | 3.0s  <- best
+  aux train batches | mono desc MSE 0.9845
+  aux eval full corpus | mono desc MSE 0.9937
+joint epoch [63] | train MSE 136.4371 MAE 8.7516 qm_sum 0.9907 | val MSE 132.3154 MAE 8.0005 | 3.0s
+  aux train batches | mono desc MSE 0.9907
+  aux eval full corpus | mono desc MSE 0.9936
+joint epoch [64] | train MSE 132.5741 MAE 8.6826 qm_sum 1.0465 | val MSE 128.2313 MAE 7.7888 | 3.0s
+  aux train batches | mono desc MSE 1.0465
+  aux eval full corpus | mono desc MSE 0.9931
+joint epoch [65] | train MSE 133.6253 MAE 8.5569 qm_sum 0.9929 | val MSE 123.6931 MAE 7.6491 | 3.0s  <- best
+  aux train batches | mono desc MSE 0.9929
+  aux eval full corpus | mono desc MSE 0.9930
+joint epoch [66] | train MSE 131.9383 MAE 8.5496 qm_sum 0.9900 | val MSE 125.7803 MAE 7.8532 | 3.1s
+  aux train batches | mono desc MSE 0.9900
+  aux eval full corpus | mono desc MSE 0.9928
+joint epoch [67] | train MSE 128.6348 MAE 8.4714 qm_sum 0.9843 | val MSE 124.9036 MAE 7.7467 | 3.0s
+  aux train batches | mono desc MSE 0.9843
+  aux eval full corpus | mono desc MSE 0.9925
+joint epoch [68] | train MSE 129.2254 MAE 8.4556 qm_sum 0.9885 | val MSE 125.4532 MAE 7.8956 | 3.1s
+  aux train batches | mono desc MSE 0.9885
+  aux eval full corpus | mono desc MSE 0.9923
+joint epoch [69] | train MSE 132.9037 MAE 8.6300 qm_sum 0.9924 | val MSE 121.9432 MAE 7.6452 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9924
+  aux eval full corpus | mono desc MSE 0.9922
+joint epoch [70] | train MSE 127.2452 MAE 8.3952 qm_sum 0.9981 | val MSE 121.0314 MAE 7.6958 | 3.0s  <- best
+  aux train batches | mono desc MSE 0.9981
+  aux eval full corpus | mono desc MSE 0.9919
+joint epoch [71] | train MSE 125.0326 MAE 8.2364 qm_sum 0.9916 | val MSE 121.1315 MAE 7.6297 | 3.1s
+  aux train batches | mono desc MSE 0.9916
+  aux eval full corpus | mono desc MSE 0.9916
+joint epoch [72] | train MSE 128.9595 MAE 8.3708 qm_sum 1.0228 | val MSE 125.1635 MAE 7.8896 | 3.0s
+  aux train batches | mono desc MSE 1.0228
+  aux eval full corpus | mono desc MSE 0.9913
+joint epoch [73] | train MSE 128.5577 MAE 8.4167 qm_sum 0.9933 | val MSE 120.6713 MAE 7.6422 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9933
+  aux eval full corpus | mono desc MSE 0.9912
+joint epoch [74] | train MSE 124.0069 MAE 8.2013 qm_sum 0.9858 | val MSE 121.5711 MAE 7.6883 | 3.0s
+  aux train batches | mono desc MSE 0.9858
+  aux eval full corpus | mono desc MSE 0.9909
+joint epoch [75] | train MSE 127.9492 MAE 8.3623 qm_sum 0.9818 | val MSE 122.6940 MAE 7.7326 | 3.0s
+  aux train batches | mono desc MSE 0.9818
+  aux eval full corpus | mono desc MSE 0.9906
+joint epoch [76] | train MSE 123.5133 MAE 8.2494 qm_sum 0.9904 | val MSE 123.9989 MAE 7.7040 | 3.1s
+  aux train batches | mono desc MSE 0.9904
+  aux eval full corpus | mono desc MSE 0.9903
+joint epoch [77] | train MSE 118.0531 MAE 8.0820 qm_sum 0.9888 | val MSE 119.3772 MAE 7.6079 | 2.9s  <- best
+  aux train batches | mono desc MSE 0.9888
+  aux eval full corpus | mono desc MSE 0.9902
+joint epoch [78] | train MSE 123.7389 MAE 8.2335 qm_sum 0.9982 | val MSE 117.6988 MAE 7.6038 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9982
+  aux eval full corpus | mono desc MSE 0.9898
+joint epoch [79] | train MSE 126.0808 MAE 8.3644 qm_sum 0.9884 | val MSE 115.5879 MAE 7.5047 | 2.9s  <- best
+  aux train batches | mono desc MSE 0.9884
+  aux eval full corpus | mono desc MSE 0.9895
+joint epoch [80] | train MSE 123.2973 MAE 8.1596 qm_sum 0.9830 | val MSE 120.9441 MAE 7.6100 | 3.1s
+  aux train batches | mono desc MSE 0.9830
+  aux eval full corpus | mono desc MSE 0.9894
+joint epoch [81] | train MSE 120.9269 MAE 8.1161 qm_sum 0.9864 | val MSE 120.2618 MAE 7.6631 | 3.0s
+  aux train batches | mono desc MSE 0.9864
+  aux eval full corpus | mono desc MSE 0.9892
+joint epoch [82] | train MSE 122.2434 MAE 8.1568 qm_sum 0.9877 | val MSE 124.1282 MAE 7.7390 | 3.0s
+  aux train batches | mono desc MSE 0.9877
+  aux eval full corpus | mono desc MSE 0.9888
+joint epoch [83] | train MSE 119.1887 MAE 8.1158 qm_sum 0.9861 | val MSE 119.6841 MAE 7.5529 | 3.1s
+  aux train batches | mono desc MSE 0.9861
+  aux eval full corpus | mono desc MSE 0.9886
+joint epoch [84] | train MSE 118.0312 MAE 8.1011 qm_sum 0.9845 | val MSE 120.6726 MAE 7.6689 | 3.0s
+  aux train batches | mono desc MSE 0.9845
+  aux eval full corpus | mono desc MSE 0.9882
+joint epoch [85] | train MSE 117.6606 MAE 8.0498 qm_sum 0.9981 | val MSE 120.6471 MAE 7.7999 | 3.0s
+  aux train batches | mono desc MSE 0.9981
+  aux eval full corpus | mono desc MSE 0.9880
+joint epoch [86] | train MSE 118.7922 MAE 8.0032 qm_sum 0.9782 | val MSE 122.1516 MAE 7.6927 | 3.0s
+  aux train batches | mono desc MSE 0.9782
+  aux eval full corpus | mono desc MSE 0.9876
+joint epoch [87] | train MSE 118.3555 MAE 8.0539 qm_sum 0.9764 | val MSE 122.6941 MAE 7.7743 | 3.1s
+  aux train batches | mono desc MSE 0.9764
+  aux eval full corpus | mono desc MSE 0.9873
+joint epoch [88] | train MSE 115.6995 MAE 7.9225 qm_sum 0.9851 | val MSE 121.0202 MAE 7.7413 | 3.0s
+  aux train batches | mono desc MSE 0.9851
+  aux eval full corpus | mono desc MSE 0.9872
+joint epoch [89] | train MSE 118.2682 MAE 8.0195 qm_sum 0.9828 | val MSE 123.2231 MAE 7.6532 | 3.1s
+  aux train batches | mono desc MSE 0.9828
+  aux eval full corpus | mono desc MSE 0.9868
+joint epoch [90] | train MSE 115.1836 MAE 7.9023 qm_sum 0.9855 | val MSE 120.0805 MAE 7.5380 | 3.0s
+  aux train batches | mono desc MSE 0.9855
+  aux eval full corpus | mono desc MSE 0.9863
+joint epoch [91] | train MSE 118.4071 MAE 8.0289 qm_sum 0.9851 | val MSE 117.5688 MAE 7.5122 | 3.0s
+  aux train batches | mono desc MSE 0.9851
+  aux eval full corpus | mono desc MSE 0.9862
+joint epoch [92] | train MSE 116.8776 MAE 7.9658 qm_sum 1.0219 | val MSE 114.6572 MAE 7.4484 | 3.0s  <- best
+  aux train batches | mono desc MSE 1.0219
+  aux eval full corpus | mono desc MSE 0.9858
+joint epoch [93] | train MSE 110.3089 MAE 7.7994 qm_sum 0.9920 | val MSE 112.9646 MAE 7.3067 | 3.0s  <- best
+  aux train batches | mono desc MSE 0.9920
+  aux eval full corpus | mono desc MSE 0.9855
+joint epoch [94] | train MSE 111.2546 MAE 7.7714 qm_sum 0.9804 | val MSE 118.6683 MAE 7.5315 | 3.0s
+  aux train batches | mono desc MSE 0.9804
+  aux eval full corpus | mono desc MSE 0.9852
+joint epoch [95] | train MSE 107.6786 MAE 7.6542 qm_sum 0.9982 | val MSE 112.6722 MAE 7.4825 | 3.0s  <- best
+  aux train batches | mono desc MSE 0.9982
+  aux eval full corpus | mono desc MSE 0.9847
+joint epoch [96] | train MSE 112.3001 MAE 7.7582 qm_sum 0.9886 | val MSE 117.1273 MAE 7.5036 | 3.0s
+  aux train batches | mono desc MSE 0.9886
+  aux eval full corpus | mono desc MSE 0.9846
+joint epoch [97] | train MSE 109.7853 MAE 7.7525 qm_sum 0.9836 | val MSE 112.2647 MAE 7.3290 | 3.0s  <- best
+  aux train batches | mono desc MSE 0.9836
+  aux eval full corpus | mono desc MSE 0.9843
+joint epoch [98] | train MSE 109.9319 MAE 7.6707 qm_sum 0.9830 | val MSE 111.5749 MAE 7.2862 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9830
+  aux eval full corpus | mono desc MSE 0.9838
+joint epoch [99] | train MSE 112.6200 MAE 7.7901 qm_sum 0.9839 | val MSE 109.9361 MAE 7.2556 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9839
+  aux eval full corpus | mono desc MSE 0.9836
+joint epoch [100] | train MSE 108.6100 MAE 7.7069 qm_sum 0.9762 | val MSE 115.0773 MAE 7.3732 | 3.2s
+  aux train batches | mono desc MSE 0.9762
+  aux eval full corpus | mono desc MSE 0.9833
+best val MSE: 109.9361
+using in-memory best weights
+test  R2 0.7542 | RMSE 14.7987 | MAE 11.1137
+test by ligand:
+  AmPhos         n= 480  R2 0.7542 | RMSE 14.7987 | MAE 11.1137
+===== split SM_MonoLOLO_AmPhos | lambda_qm 0.01 | seed 44 =====
+source train: <REPO_ROOT>/data/splits/SM_MonoLOLO_AmPhos/seed44/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_MonoLOLO_AmPhos/seed44/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_MonoLOLO_AmPhos/seed44/test.csv
+seed 44 | train size: 3024 | val size: 336 | test size: 480
+shuffled descriptor targets | monophosphine: 1,531 rows permuted (1,529 moved) | descriptor columns, z-score statistics and initial loss scale unchanged
+QM monophosphine: 1,531 ligands | 190 descriptors | batch 17
+concerted training: all 3024 train rows; validation (336 rows) for checkpoint selection
+trainable params: 619,967 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 874.1857 MAE 24.8609 qm_sum 1.0109 | val MSE 496.9261 MAE 18.7461 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0109
+  aux eval full corpus | mono desc MSE 1.0065
+joint epoch [2] | train MSE 432.0890 MAE 16.8848 qm_sum 0.9951 | val MSE 370.1382 MAE 15.8786 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9951
+  aux eval full corpus | mono desc MSE 1.0054
+joint epoch [3] | train MSE 391.1099 MAE 15.6484 qm_sum 0.9952 | val MSE 318.1798 MAE 14.3249 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9952
+  aux eval full corpus | mono desc MSE 1.0037
+joint epoch [4] | train MSE 353.7692 MAE 14.6142 qm_sum 1.0029 | val MSE 276.7793 MAE 13.1356 | 3.1s  <- best
+  aux train batches | mono desc MSE 1.0029
+  aux eval full corpus | mono desc MSE 1.0035
+joint epoch [5] | train MSE 319.8994 MAE 13.9185 qm_sum 0.9991 | val MSE 266.6747 MAE 12.6638 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9991
+  aux eval full corpus | mono desc MSE 1.0040
+joint epoch [6] | train MSE 300.4351 MAE 13.4343 qm_sum 1.0095 | val MSE 258.3084 MAE 12.7478 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0095
+  aux eval full corpus | mono desc MSE 1.0032
+joint epoch [7] | train MSE 283.3845 MAE 13.0586 qm_sum 1.0018 | val MSE 246.3943 MAE 12.3578 | 3.3s  <- best
+  aux train batches | mono desc MSE 1.0018
+  aux eval full corpus | mono desc MSE 1.0023
+joint epoch [8] | train MSE 279.2783 MAE 12.8499 qm_sum 1.0087 | val MSE 243.9863 MAE 12.3339 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0087
+  aux eval full corpus | mono desc MSE 1.0022
+joint epoch [9] | train MSE 274.7049 MAE 12.7855 qm_sum 1.0061 | val MSE 241.0680 MAE 12.0710 | 3.2s  <- best
+  aux train batches | mono desc MSE 1.0061
+  aux eval full corpus | mono desc MSE 1.0018
+joint epoch [10] | train MSE 264.1261 MAE 12.5070 qm_sum 0.9875 | val MSE 235.0304 MAE 11.8743 | 3.2s  <- best
+  aux train batches | mono desc MSE 0.9875
+  aux eval full corpus | mono desc MSE 1.0014
+joint epoch [11] | train MSE 254.0257 MAE 12.2847 qm_sum 1.0040 | val MSE 236.1288 MAE 12.0379 | 3.2s
+  aux train batches | mono desc MSE 1.0040
+  aux eval full corpus | mono desc MSE 1.0015
+joint epoch [12] | train MSE 248.0047 MAE 12.2000 qm_sum 0.9977 | val MSE 224.8962 MAE 11.6101 | 3.3s  <- best
+  aux train batches | mono desc MSE 0.9977
+  aux eval full corpus | mono desc MSE 1.0019
+joint epoch [13] | train MSE 242.9871 MAE 12.0671 qm_sum 1.0001 | val MSE 219.7568 MAE 11.4466 | 3.1s  <- best
+  aux train batches | mono desc MSE 1.0001
+  aux eval full corpus | mono desc MSE 1.0015
+joint epoch [14] | train MSE 234.5987 MAE 11.7952 qm_sum 0.9972 | val MSE 209.8955 MAE 11.3773 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9972
+  aux eval full corpus | mono desc MSE 1.0011
+joint epoch [15] | train MSE 221.9578 MAE 11.4655 qm_sum 0.9976 | val MSE 217.3489 MAE 11.4630 | 3.0s
+  aux train batches | mono desc MSE 0.9976
+  aux eval full corpus | mono desc MSE 1.0012
+joint epoch [16] | train MSE 222.4102 MAE 11.4368 qm_sum 1.0011 | val MSE 196.5127 MAE 10.7835 | 3.1s  <- best
+  aux train batches | mono desc MSE 1.0011
+  aux eval full corpus | mono desc MSE 1.0009
+joint epoch [17] | train MSE 217.7481 MAE 11.3937 qm_sum 1.0093 | val MSE 181.5920 MAE 10.3993 | 3.1s  <- best
+  aux train batches | mono desc MSE 1.0093
+  aux eval full corpus | mono desc MSE 1.0006
+joint epoch [18] | train MSE 217.0795 MAE 11.3257 qm_sum 1.0002 | val MSE 208.4775 MAE 11.2663 | 3.0s
+  aux train batches | mono desc MSE 1.0002
+  aux eval full corpus | mono desc MSE 1.0001
+joint epoch [19] | train MSE 211.5709 MAE 11.0784 qm_sum 0.9960 | val MSE 183.3129 MAE 10.4741 | 3.1s
+  aux train batches | mono desc MSE 0.9960
+  aux eval full corpus | mono desc MSE 1.0000
+joint epoch [20] | train MSE 202.6304 MAE 10.8482 qm_sum 0.9883 | val MSE 179.1820 MAE 10.3247 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9883
+  aux eval full corpus | mono desc MSE 0.9997
+joint epoch [21] | train MSE 203.4293 MAE 10.8754 qm_sum 1.0091 | val MSE 173.2993 MAE 10.0031 | 3.0s  <- best
+  aux train batches | mono desc MSE 1.0091
+  aux eval full corpus | mono desc MSE 0.9997
+joint epoch [22] | train MSE 197.5179 MAE 10.7544 qm_sum 0.9933 | val MSE 166.3481 MAE 9.7545 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9933
+  aux eval full corpus | mono desc MSE 0.9994
+joint epoch [23] | train MSE 200.9264 MAE 10.7782 qm_sum 0.9953 | val MSE 169.9651 MAE 9.8947 | 3.0s
+  aux train batches | mono desc MSE 0.9953
+  aux eval full corpus | mono desc MSE 0.9992
+joint epoch [24] | train MSE 195.7948 MAE 10.6567 qm_sum 0.9949 | val MSE 165.8396 MAE 9.9186 | 3.0s  <- best
+  aux train batches | mono desc MSE 0.9949
+  aux eval full corpus | mono desc MSE 0.9990
+joint epoch [25] | train MSE 191.5402 MAE 10.5827 qm_sum 1.0026 | val MSE 163.6495 MAE 9.7336 | 3.1s  <- best
+  aux train batches | mono desc MSE 1.0026
+  aux eval full corpus | mono desc MSE 0.9989
+joint epoch [26] | train MSE 189.3864 MAE 10.4261 qm_sum 0.9971 | val MSE 162.2762 MAE 9.5801 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9971
+  aux eval full corpus | mono desc MSE 0.9988
+joint epoch [27] | train MSE 180.5788 MAE 10.1967 qm_sum 1.0031 | val MSE 167.3331 MAE 9.7424 | 3.1s
+  aux train batches | mono desc MSE 1.0031
+  aux eval full corpus | mono desc MSE 0.9988
+joint epoch [28] | train MSE 186.8946 MAE 10.4935 qm_sum 1.0114 | val MSE 153.4566 MAE 9.4408 | 3.0s  <- best
+  aux train batches | mono desc MSE 1.0114
+  aux eval full corpus | mono desc MSE 0.9987
+joint epoch [29] | train MSE 179.0638 MAE 10.1317 qm_sum 1.0073 | val MSE 161.0463 MAE 9.6121 | 3.1s
+  aux train batches | mono desc MSE 1.0073
+  aux eval full corpus | mono desc MSE 0.9985
+joint epoch [30] | train MSE 178.4720 MAE 10.2041 qm_sum 1.0007 | val MSE 151.0289 MAE 9.2591 | 3.1s  <- best
+  aux train batches | mono desc MSE 1.0007
+  aux eval full corpus | mono desc MSE 0.9984
+joint epoch [31] | train MSE 177.0058 MAE 10.0796 qm_sum 0.9980 | val MSE 153.2106 MAE 9.3289 | 3.0s
+  aux train batches | mono desc MSE 0.9980
+  aux eval full corpus | mono desc MSE 0.9982
+joint epoch [32] | train MSE 173.6498 MAE 9.9372 qm_sum 1.0035 | val MSE 146.7442 MAE 9.0222 | 3.1s  <- best
+  aux train batches | mono desc MSE 1.0035
+  aux eval full corpus | mono desc MSE 0.9981
+joint epoch [33] | train MSE 172.3221 MAE 9.8840 qm_sum 0.9874 | val MSE 143.3080 MAE 9.0801 | 3.0s  <- best
+  aux train batches | mono desc MSE 0.9874
+  aux eval full corpus | mono desc MSE 0.9979
+joint epoch [34] | train MSE 168.4862 MAE 9.8341 qm_sum 0.9887 | val MSE 147.5077 MAE 9.1224 | 3.1s
+  aux train batches | mono desc MSE 0.9887
+  aux eval full corpus | mono desc MSE 0.9980
+joint epoch [35] | train MSE 166.4299 MAE 9.7056 qm_sum 0.9920 | val MSE 137.0097 MAE 8.8725 | 2.9s  <- best
+  aux train batches | mono desc MSE 0.9920
+  aux eval full corpus | mono desc MSE 0.9978
+joint epoch [36] | train MSE 168.8256 MAE 9.8405 qm_sum 0.9949 | val MSE 145.2028 MAE 9.0126 | 3.0s
+  aux train batches | mono desc MSE 0.9949
+  aux eval full corpus | mono desc MSE 0.9979
+joint epoch [37] | train MSE 171.5377 MAE 9.8739 qm_sum 1.0338 | val MSE 139.3522 MAE 8.8160 | 3.0s
+  aux train batches | mono desc MSE 1.0338
+  aux eval full corpus | mono desc MSE 0.9975
+joint epoch [38] | train MSE 161.7448 MAE 9.6412 qm_sum 0.9974 | val MSE 142.5615 MAE 8.8151 | 3.2s
+  aux train batches | mono desc MSE 0.9974
+  aux eval full corpus | mono desc MSE 0.9973
+joint epoch [39] | train MSE 161.0356 MAE 9.5285 qm_sum 1.0001 | val MSE 133.4721 MAE 8.4953 | 3.0s  <- best
+  aux train batches | mono desc MSE 1.0001
+  aux eval full corpus | mono desc MSE 0.9972
+joint epoch [40] | train MSE 161.1557 MAE 9.5230 qm_sum 1.0022 | val MSE 135.8132 MAE 8.7456 | 3.1s
+  aux train batches | mono desc MSE 1.0022
+  aux eval full corpus | mono desc MSE 0.9971
+joint epoch [41] | train MSE 157.3618 MAE 9.3788 qm_sum 1.0094 | val MSE 127.4279 MAE 8.3062 | 3.0s  <- best
+  aux train batches | mono desc MSE 1.0094
+  aux eval full corpus | mono desc MSE 0.9972
+joint epoch [42] | train MSE 157.5424 MAE 9.4337 qm_sum 0.9974 | val MSE 127.9965 MAE 8.2812 | 3.0s
+  aux train batches | mono desc MSE 0.9974
+  aux eval full corpus | mono desc MSE 0.9969
+joint epoch [43] | train MSE 154.8392 MAE 9.2738 qm_sum 1.0001 | val MSE 137.4690 MAE 8.7546 | 3.0s
+  aux train batches | mono desc MSE 1.0001
+  aux eval full corpus | mono desc MSE 0.9967
+joint epoch [44] | train MSE 157.0487 MAE 9.4348 qm_sum 0.9904 | val MSE 123.7713 MAE 8.2113 | 3.0s  <- best
+  aux train batches | mono desc MSE 0.9904
+  aux eval full corpus | mono desc MSE 0.9964
+joint epoch [45] | train MSE 152.4477 MAE 9.2812 qm_sum 0.9916 | val MSE 133.8009 MAE 8.4987 | 3.0s
+  aux train batches | mono desc MSE 0.9916
+  aux eval full corpus | mono desc MSE 0.9963
+joint epoch [46] | train MSE 154.4451 MAE 9.3719 qm_sum 0.9902 | val MSE 127.2181 MAE 8.2163 | 3.0s
+  aux train batches | mono desc MSE 0.9902
+  aux eval full corpus | mono desc MSE 0.9961
+joint epoch [47] | train MSE 151.7904 MAE 9.2556 qm_sum 0.9876 | val MSE 123.6553 MAE 8.2114 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9876
+  aux eval full corpus | mono desc MSE 0.9960
+joint epoch [48] | train MSE 151.2911 MAE 9.1827 qm_sum 0.9924 | val MSE 122.1183 MAE 8.2085 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9924
+  aux eval full corpus | mono desc MSE 0.9958
+joint epoch [49] | train MSE 150.4947 MAE 9.2592 qm_sum 0.9905 | val MSE 125.8133 MAE 8.2204 | 3.0s
+  aux train batches | mono desc MSE 0.9905
+  aux eval full corpus | mono desc MSE 0.9957
+joint epoch [50] | train MSE 149.0128 MAE 9.1459 qm_sum 0.9841 | val MSE 126.0871 MAE 8.1923 | 3.0s
+  aux train batches | mono desc MSE 0.9841
+  aux eval full corpus | mono desc MSE 0.9953
+joint epoch [51] | train MSE 143.1607 MAE 8.9578 qm_sum 1.0147 | val MSE 123.4665 MAE 8.0814 | 3.0s
+  aux train batches | mono desc MSE 1.0147
+  aux eval full corpus | mono desc MSE 0.9952
+joint epoch [52] | train MSE 143.1986 MAE 8.9604 qm_sum 0.9823 | val MSE 122.8218 MAE 8.1603 | 3.1s
+  aux train batches | mono desc MSE 0.9823
+  aux eval full corpus | mono desc MSE 0.9950
+joint epoch [53] | train MSE 142.5003 MAE 8.9371 qm_sum 1.0079 | val MSE 128.3620 MAE 8.1740 | 3.0s
+  aux train batches | mono desc MSE 1.0079
+  aux eval full corpus | mono desc MSE 0.9949
+joint epoch [54] | train MSE 144.9457 MAE 9.0105 qm_sum 0.9939 | val MSE 121.1046 MAE 7.9954 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9939
+  aux eval full corpus | mono desc MSE 0.9947
+joint epoch [55] | train MSE 141.8521 MAE 8.9225 qm_sum 0.9868 | val MSE 127.5971 MAE 8.1952 | 3.0s
+  aux train batches | mono desc MSE 0.9868
+  aux eval full corpus | mono desc MSE 0.9944
+joint epoch [56] | train MSE 142.2891 MAE 8.8671 qm_sum 0.9921 | val MSE 119.4758 MAE 7.8975 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9921
+  aux eval full corpus | mono desc MSE 0.9945
+joint epoch [57] | train MSE 139.6892 MAE 8.7593 qm_sum 0.9903 | val MSE 120.6647 MAE 8.0526 | 3.1s
+  aux train batches | mono desc MSE 0.9903
+  aux eval full corpus | mono desc MSE 0.9942
+joint epoch [58] | train MSE 139.0429 MAE 8.7858 qm_sum 1.0023 | val MSE 115.3592 MAE 7.6802 | 3.0s  <- best
+  aux train batches | mono desc MSE 1.0023
+  aux eval full corpus | mono desc MSE 0.9940
+joint epoch [59] | train MSE 138.3551 MAE 8.8749 qm_sum 0.9866 | val MSE 120.0812 MAE 7.6759 | 3.2s
+  aux train batches | mono desc MSE 0.9866
+  aux eval full corpus | mono desc MSE 0.9938
+joint epoch [60] | train MSE 137.4470 MAE 8.7864 qm_sum 0.9901 | val MSE 113.4052 MAE 7.6427 | 3.0s  <- best
+  aux train batches | mono desc MSE 0.9901
+  aux eval full corpus | mono desc MSE 0.9934
+joint epoch [61] | train MSE 137.8523 MAE 8.7019 qm_sum 1.0134 | val MSE 118.1952 MAE 7.8354 | 3.0s
+  aux train batches | mono desc MSE 1.0134
+  aux eval full corpus | mono desc MSE 0.9933
+joint epoch [62] | train MSE 137.0391 MAE 8.6863 qm_sum 1.0389 | val MSE 118.9359 MAE 7.8526 | 3.0s
+  aux train batches | mono desc MSE 1.0389
+  aux eval full corpus | mono desc MSE 0.9933
+joint epoch [63] | train MSE 133.8653 MAE 8.6318 qm_sum 1.0063 | val MSE 118.0193 MAE 7.8478 | 3.0s
+  aux train batches | mono desc MSE 1.0063
+  aux eval full corpus | mono desc MSE 0.9929
+joint epoch [64] | train MSE 133.0219 MAE 8.6111 qm_sum 0.9916 | val MSE 117.8880 MAE 7.9019 | 3.0s
+  aux train batches | mono desc MSE 0.9916
+  aux eval full corpus | mono desc MSE 0.9928
+joint epoch [65] | train MSE 135.5320 MAE 8.6791 qm_sum 1.0051 | val MSE 122.2770 MAE 8.1047 | 3.0s
+  aux train batches | mono desc MSE 1.0051
+  aux eval full corpus | mono desc MSE 0.9926
+joint epoch [66] | train MSE 128.9251 MAE 8.4599 qm_sum 0.9896 | val MSE 114.9223 MAE 7.6549 | 3.0s
+  aux train batches | mono desc MSE 0.9896
+  aux eval full corpus | mono desc MSE 0.9923
+joint epoch [67] | train MSE 133.4563 MAE 8.5796 qm_sum 1.0165 | val MSE 112.5061 MAE 7.5970 | 3.1s  <- best
+  aux train batches | mono desc MSE 1.0165
+  aux eval full corpus | mono desc MSE 0.9921
+joint epoch [68] | train MSE 132.3781 MAE 8.6215 qm_sum 0.9845 | val MSE 112.8763 MAE 7.6306 | 3.0s
+  aux train batches | mono desc MSE 0.9845
+  aux eval full corpus | mono desc MSE 0.9918
+joint epoch [69] | train MSE 128.4116 MAE 8.4195 qm_sum 0.9874 | val MSE 114.9795 MAE 7.6907 | 3.0s
+  aux train batches | mono desc MSE 0.9874
+  aux eval full corpus | mono desc MSE 0.9918
+joint epoch [70] | train MSE 128.0942 MAE 8.3904 qm_sum 0.9795 | val MSE 109.0905 MAE 7.3954 | 3.0s  <- best
+  aux train batches | mono desc MSE 0.9795
+  aux eval full corpus | mono desc MSE 0.9913
+joint epoch [71] | train MSE 127.0311 MAE 8.4083 qm_sum 0.9879 | val MSE 112.9503 MAE 7.6616 | 3.0s
+  aux train batches | mono desc MSE 0.9879
+  aux eval full corpus | mono desc MSE 0.9912
+joint epoch [72] | train MSE 128.9831 MAE 8.4229 qm_sum 0.9898 | val MSE 112.4080 MAE 7.4865 | 3.1s
+  aux train batches | mono desc MSE 0.9898
+  aux eval full corpus | mono desc MSE 0.9908
+joint epoch [73] | train MSE 124.8302 MAE 8.2925 qm_sum 0.9926 | val MSE 108.7307 MAE 7.3605 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9926
+  aux eval full corpus | mono desc MSE 0.9907
+joint epoch [74] | train MSE 132.4503 MAE 8.4848 qm_sum 0.9954 | val MSE 108.5430 MAE 7.4683 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9954
+  aux eval full corpus | mono desc MSE 0.9904
+joint epoch [75] | train MSE 125.5985 MAE 8.3348 qm_sum 0.9824 | val MSE 113.8116 MAE 7.5323 | 3.1s
+  aux train batches | mono desc MSE 0.9824
+  aux eval full corpus | mono desc MSE 0.9901
+joint epoch [76] | train MSE 124.5034 MAE 8.3705 qm_sum 0.9864 | val MSE 106.8513 MAE 7.2980 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9864
+  aux eval full corpus | mono desc MSE 0.9898
+joint epoch [77] | train MSE 124.6827 MAE 8.2821 qm_sum 1.0013 | val MSE 116.1856 MAE 7.5855 | 3.0s
+  aux train batches | mono desc MSE 1.0013
+  aux eval full corpus | mono desc MSE 0.9895
+joint epoch [78] | train MSE 124.3419 MAE 8.2750 qm_sum 0.9834 | val MSE 110.2267 MAE 7.4365 | 3.0s
+  aux train batches | mono desc MSE 0.9834
+  aux eval full corpus | mono desc MSE 0.9892
+joint epoch [79] | train MSE 122.5274 MAE 8.2498 qm_sum 0.9781 | val MSE 111.7969 MAE 7.5101 | 3.1s
+  aux train batches | mono desc MSE 0.9781
+  aux eval full corpus | mono desc MSE 0.9888
+joint epoch [80] | train MSE 122.9109 MAE 8.2462 qm_sum 1.0007 | val MSE 112.7716 MAE 7.6242 | 3.3s
+  aux train batches | mono desc MSE 1.0007
+  aux eval full corpus | mono desc MSE 0.9885
+joint epoch [81] | train MSE 121.1304 MAE 8.2312 qm_sum 0.9935 | val MSE 108.8393 MAE 7.3928 | 3.2s
+  aux train batches | mono desc MSE 0.9935
+  aux eval full corpus | mono desc MSE 0.9883
+joint epoch [82] | train MSE 122.0133 MAE 8.2465 qm_sum 0.9932 | val MSE 110.0549 MAE 7.3718 | 3.0s
+  aux train batches | mono desc MSE 0.9932
+  aux eval full corpus | mono desc MSE 0.9877
+joint epoch [83] | train MSE 115.7629 MAE 8.0034 qm_sum 0.9878 | val MSE 106.0006 MAE 7.1077 | 3.0s  <- best
+  aux train batches | mono desc MSE 0.9878
+  aux eval full corpus | mono desc MSE 0.9871
+joint epoch [84] | train MSE 118.5648 MAE 8.0827 qm_sum 0.9945 | val MSE 109.0130 MAE 7.3497 | 3.0s
+  aux train batches | mono desc MSE 0.9945
+  aux eval full corpus | mono desc MSE 0.9867
+joint epoch [85] | train MSE 120.4588 MAE 8.1785 qm_sum 0.9894 | val MSE 112.7983 MAE 7.3961 | 3.0s
+  aux train batches | mono desc MSE 0.9894
+  aux eval full corpus | mono desc MSE 0.9865
+joint epoch [86] | train MSE 117.7033 MAE 7.9901 qm_sum 0.9886 | val MSE 103.7075 MAE 7.0808 | 3.1s  <- best
+  aux train batches | mono desc MSE 0.9886
+  aux eval full corpus | mono desc MSE 0.9859
+joint epoch [87] | train MSE 116.6665 MAE 7.9693 qm_sum 0.9940 | val MSE 105.2353 MAE 6.9889 | 3.1s
+  aux train batches | mono desc MSE 0.9940
+  aux eval full corpus | mono desc MSE 0.9854
+joint epoch [88] | train MSE 113.8216 MAE 7.9785 qm_sum 0.9911 | val MSE 110.5821 MAE 7.4842 | 3.1s
+  aux train batches | mono desc MSE 0.9911
+  aux eval full corpus | mono desc MSE 0.9851
+joint epoch [89] | train MSE 116.4147 MAE 8.0611 qm_sum 0.9859 | val MSE 106.6311 MAE 7.3194 | 3.0s
+  aux train batches | mono desc MSE 0.9859
+  aux eval full corpus | mono desc MSE 0.9850
+joint epoch [90] | train MSE 117.3865 MAE 8.0450 qm_sum 0.9890 | val MSE 106.1623 MAE 7.1638 | 3.1s
+  aux train batches | mono desc MSE 0.9890
+  aux eval full corpus | mono desc MSE 0.9841
+joint epoch [91] | train MSE 115.1262 MAE 8.0599 qm_sum 0.9808 | val MSE 102.6467 MAE 7.1803 | 3.0s  <- best
+  aux train batches | mono desc MSE 0.9808
+  aux eval full corpus | mono desc MSE 0.9838
+joint epoch [92] | train MSE 117.1569 MAE 8.0373 qm_sum 0.9744 | val MSE 106.9366 MAE 7.2742 | 3.1s
+  aux train batches | mono desc MSE 0.9744
+  aux eval full corpus | mono desc MSE 0.9831
+joint epoch [93] | train MSE 111.9827 MAE 7.7904 qm_sum 0.9864 | val MSE 104.0035 MAE 7.1801 | 3.0s
+  aux train batches | mono desc MSE 0.9864
+  aux eval full corpus | mono desc MSE 0.9827
+joint epoch [94] | train MSE 108.4984 MAE 7.7933 qm_sum 1.0050 | val MSE 110.6151 MAE 7.4642 | 3.0s
+  aux train batches | mono desc MSE 1.0050
+  aux eval full corpus | mono desc MSE 0.9822
+joint epoch [95] | train MSE 116.0679 MAE 8.0258 qm_sum 0.9912 | val MSE 100.3287 MAE 7.1216 | 3.0s  <- best
+  aux train batches | mono desc MSE 0.9912
+  aux eval full corpus | mono desc MSE 0.9819
+joint epoch [96] | train MSE 108.2875 MAE 7.7548 qm_sum 0.9730 | val MSE 109.4703 MAE 7.3658 | 3.0s
+  aux train batches | mono desc MSE 0.9730
+  aux eval full corpus | mono desc MSE 0.9812
+joint epoch [97] | train MSE 111.8947 MAE 7.9133 qm_sum 0.9831 | val MSE 105.7722 MAE 7.1692 | 3.0s
+  aux train batches | mono desc MSE 0.9831
+  aux eval full corpus | mono desc MSE 0.9806
+joint epoch [98] | train MSE 113.1188 MAE 7.8017 qm_sum 0.9870 | val MSE 102.9395 MAE 7.1172 | 2.8s
+  aux train batches | mono desc MSE 0.9870
+  aux eval full corpus | mono desc MSE 0.9805
+joint epoch [99] | train MSE 108.7718 MAE 7.7161 qm_sum 1.0005 | val MSE 102.8471 MAE 7.0295 | 2.7s
+  aux train batches | mono desc MSE 1.0005
+  aux eval full corpus | mono desc MSE 0.9797
+joint epoch [100] | train MSE 112.9109 MAE 7.9048 qm_sum 0.9823 | val MSE 108.8053 MAE 7.3110 | 2.6s
+  aux train batches | mono desc MSE 0.9823
+  aux eval full corpus | mono desc MSE 0.9790
+best val MSE: 100.3287
+using in-memory best weights
+test  R2 0.7759 | RMSE 14.1302 | MAE 10.4677
+test by ligand:
+  AmPhos         n= 480  R2 0.7759 | RMSE 14.1302 | MAE 10.4677
+===== SM_MonoLOLO_AmPhos | lambda_qm 0.01 per-seed summary =====
+seed 40
+  test yield  R2 0.7878 | RMSE 13.7523 | MAE 10.1950
+seed 41
+  test yield  R2 0.7743 | RMSE 14.1816 | MAE 10.4306
+seed 42
+  test yield  R2 0.7618 | RMSE 14.5704 | MAE 10.8103
+seed 43
+  test yield  R2 0.7542 | RMSE 14.7987 | MAE 11.1137
+seed 44
+  test yield  R2 0.7759 | RMSE 14.1302 | MAE 10.4677
+===== SM_MonoLOLO_AmPhos | lambda_qm 0.01 mean ± std over 5 seeds =====
+test yield  R2 0.7708 ± 0.0131 | RMSE 14.2866 ± 0.4074 | MAE 10.6035 ± 0.3600
+summary csv: <REPO_ROOT>/logs/concerted_shuffled/mono_lolo/concerted_shuffled_all_SM_MonoLOLO_AmPhos_lam0.01_s40-41-42-43-44_20261216_012331.csv
+log written: <REPO_ROOT>/logs/concerted_shuffled/mono_lolo/concerted_shuffled_all_SM_MonoLOLO_AmPhos_lam0.01_s40-41-42-43-44_20261216_012331.log

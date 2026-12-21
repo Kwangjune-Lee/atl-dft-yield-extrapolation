@@ -1,0 +1,721 @@
+lambda rule: pilot 1 epoch (lambda 1e-06, seed 40) on 8 fold(s) of the SM_LOLO_All family; lambda = largest 10^n with lambda * L_QM <= L_yield / 1 (epoch-1 train losses, min over folds)
+  SM_LOLO_PtBu3: L_yield 0.0902 | L_QM 0.993 | bound 0.0908
+  SM_LOLO_PPh3: L_yield 0.0828 | L_QM 0.992 | bound 0.0835
+  SM_LOLO_AmPhos: L_yield 0.0902 | L_QM 0.993 | bound 0.0908
+  SM_LOLO_PCy3: L_yield 0.0895 | L_QM 0.993 | bound 0.0901
+  SM_LOLO_PoTol3: L_yield 0.0945 | L_QM 0.993 | bound 0.0952
+  SM_LOLO_CataCXiumA: L_yield 0.0897 | L_QM 0.993 | bound 0.0904
+  SM_LOLO_SPhos: L_yield 0.0904 | L_QM 0.993 | bound 0.0911
+  SM_LOLO_XPhos: L_yield 0.0905 | L_QM 0.994 | bound 0.0910
+lambda rule selected: 0.01 (bound 0.0835)
+lolo_train.py: Perera monophosphine rows only | split SM_LOLO_All: leave-one-monophosphine-out (test = held-out ligand; validation = random 10 % of the other monophosphine reactions) | QM auxiliary = Kraken 28 raw descriptors (delta), no PCA | uniform descriptor weights, fixed lambda | QM head linear 64 -> 28
+QM targets (28): dipolemoment_delta, qpole_amp_delta, qpoletens_xx_delta, qpoletens_yy_delta, qpoletens_zz_delta, pyr_P_delta, pyr_alpha_delta, vbur_vbur_delta, vbur_qvbur_min_delta, vbur_qvbur_max_delta, vbur_qvtot_min_delta, vbur_qvtot_max_delta, vbur_max_delta_qvbur_delta, vbur_max_delta_qvtot_delta, vbur_ovbur_min_delta, vbur_ovbur_max_delta, vbur_ovtot_min_delta, vbur_ovtot_max_delta, vbur_near_vbur_delta, vbur_far_vbur_delta, vbur_near_vtot_delta, vbur_far_vtot_delta, sterimol_B1_delta, sterimol_B5_delta, sterimol_L_delta, sterimol_burB1_delta, sterimol_burB5_delta, sterimol_burL_delta
+command: <REPO_ROOT>/codes/models/lolo_model.py SM_LOLO_All --seeds 40 --descriptor-method uniform_all --device mps --epochs 1 --save 0 --alpha 1.5 --weight-lr 0.03 --fixed-lambda --outer-set hitea --lambda-qm 0.01
+mode: basemodel | split: SM_LOLO_PtBu3, SM_LOLO_PPh3, SM_LOLO_AmPhos, SM_LOLO_PCy3, SM_LOLO_PoTol3, SM_LOLO_CataCXiumA, SM_LOLO_SPhos, SM_LOLO_XPhos | test: Perera LOLO (monophosphine reactions) | device: mps | seeds: 40 | lambda_qm: 0.01 | qm: monophosphine
+versions | python 3.13.11 | torch 2.11.0 | transformers 5.6.2 | pandas 3.0.2 | numpy 2.4.2
+no input PCA | role MLP 768->128->64 (e,o,l,b,s; one shared ligand MLP) | no mono/bis classifier | reactant MLP 256->128->64 | yield 256->128->1 | cdt = z_s + m_l z_l + m_b z_b | targets all raw descriptors | shared QM head 64->34 (tmQMg-L mono + bis phosphines) | loss = joint uniform: MSE(yield/100) + 0.01 * [mean over Kraken 28 raw descriptor MSEs (delta), ligand latent]; fixed lambda
+Perera overlap with monophosphine/monophosphine_canonicalized.csv (held out of QM aux; used as descriptor test): 8
+  AmPhos          match=smiles       CN(C)c1ccc(P(C(C)(C)C)C(C)(C)C)cc1
+  CataCXium A     match=smiles       CCCCP(C12CC3CC(CC(C3)C1)C2)C12CC3CC(CC(C3)C1)C2
+  P(Cy)3          match=smiles       C1CCC(P(C2CCCCC2)C2CCCCC2)CC1
+  P(Ph)3          match=smiles       c1ccc(P(c2ccccc2)c2ccccc2)cc1
+  P(o-Tol)3       match=smiles       Cc1ccccc1P(c1ccccc1C)c1ccccc1C
+  P(tBu)3         match=smiles       CC(C)(C)P(C(C)(C)C)C(C)(C)C
+  SPhos           match=smiles       COc1cccc(OC)c1-c1ccccc1P(C1CCCCC1)C1CCCCC1
+  XPhos           match=smiles       CC(C)c1cc(C(C)C)c(-c2ccccc2P(C2CCCCC2)C2CCCCC2)c(C(C)C)c1
+external monophosphine auxiliary/scaler corpus: 1,531 complete non-Perera ligands from monophosphine/monophosphine_canonicalized.csv (14 incomplete rows and 1 duplicate SMILES or InChIKey-14 dropped)
+monophosphine/monophosphine_canonicalized.csv: 1,531 non-Perera ligands (1,527 mono / 4 bis)
+monophosphine/monophosphine_canonicalized.csv: all 28 raw descriptors as targets (2D counts excluded) | z-score fitted on 1,531 non-Perera ligands (ddof=0, constant std->1)
+auxiliary exclusion: 8 yield-split ligands and 8 InChIKey-14 values are absent from every auxiliary corpus
+===== available auxiliary sets =====
+  QM auxiliary | mono: 1,531 ligands (1,527 mono / 4 bis) x 28 targets
+  bilevel outer set | each split's FULL TEST SET (--outer-set test): descriptor weights and lambda are tuned on the test rows; checkpoint selection uses the validation set; the test metric is therefore not a held-out estimate
+
+Loading weights:   0%|          | 0/207 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 207/207 [00:00<00:00, 21557.85it/s]
+[transformers] [1mMolformerModel LOAD REPORT[0m from: ibm/MoLFormer-XL-both-10pct
+Key                                | Status     |  | 
+-----------------------------------+------------+--+-
+lm_head.transform.dense.bias       | UNEXPECTED |  | 
+lm_head.transform.LayerNorm.weight | UNEXPECTED |  | 
+lm_head.transform.dense.weight     | UNEXPECTED |  | 
+lm_head.decoder.weight             | UNEXPECTED |  | 
+lm_head.transform.LayerNorm.bias   | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+persistent encoder cache: 1,562 requested; 0 encoded; <REPO_ROOT>/data/encoder_cache/molformer_qm_ca_lolo.pt
+===== lambda_qm 0.01 | loss = joint uniform: MSE(yield/100) + 0.01 * [mean over Kraken 28 raw descriptor MSEs (delta), ligand latent]; fixed lambda =====
+===== split SM_LOLO_PtBu3 | lambda_qm 0.01 =====
+===== split SM_LOLO_PtBu3 | lambda_qm 0.01 | seed 40 =====
+source train: <REPO_ROOT>/data/splits/SM_LOLO_PtBu3/seed40/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_LOLO_PtBu3/seed40/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_LOLO_PtBu3/seed40/test.csv
+seed 40 | train size: 3024 | val size: 336 | test size: 480
+QM monophosphine: 1,531 ligands | 28 descriptors | batch 17
+joint training: all 3024 train rows; HiTEA outer set (480 rows; 0 rows with a test ligand removed) for descriptor weights; validation (336 rows) for checkpoint selection
+trainable params: 609,437 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 901.7076 MAE 25.0230 qm_sum 0.9909 | val MSE 539.5678 MAE 18.6626 | meta outer mse n/a gradient RMS n/a | 1.7s  <- best
+  aux train batches | mono desc MSE 0.9909
+  aux eval full corpus | mono desc MSE 1.0019
+  outer set (hitea, 480 rows) | R2 0.0534 | RMSE 27.1056 | MAE 21.8788
+best val MSE: 539.5678
+descriptor weights | mono
+  dipolemoment_delta  3.5714287%
+  qpole_amp_delta  3.5714287%
+  qpoletens_xx_delta  3.5714287%
+  qpoletens_yy_delta  3.5714287%
+  qpoletens_zz_delta  3.5714287%
+  pyr_P_delta  3.5714287%
+  pyr_alpha_delta  3.5714287%
+  vbur_vbur_delta  3.5714287%
+  vbur_qvbur_min_delta  3.5714287%
+  vbur_qvbur_max_delta  3.5714287%
+  vbur_qvtot_min_delta  3.5714287%
+  vbur_qvtot_max_delta  3.5714287%
+  vbur_max_delta_qvbur_delta  3.5714287%
+  vbur_max_delta_qvtot_delta  3.5714287%
+  vbur_ovbur_min_delta  3.5714287%
+  vbur_ovbur_max_delta  3.5714287%
+  vbur_ovtot_min_delta  3.5714287%
+  vbur_ovtot_max_delta  3.5714287%
+  vbur_near_vbur_delta  3.5714287%
+  vbur_far_vbur_delta  3.5714287%
+  vbur_near_vtot_delta  3.5714287%
+  vbur_far_vtot_delta  3.5714287%
+  sterimol_B1_delta  3.5714287%
+  sterimol_B5_delta  3.5714287%
+  sterimol_L_delta  3.5714287%
+  sterimol_burB1_delta  3.5714287%
+  sterimol_burB5_delta  3.5714287%
+  sterimol_burL_delta  3.5714287%
+using in-memory best weights
+test  R2 0.0534 | RMSE 27.1056 | MAE 21.8788
+test by ligand:
+  P(tBu)3        n= 480  R2 0.0534 | RMSE 27.1056 | MAE 21.8788
+===== SM_LOLO_PtBu3 | lambda_qm 0.01 per-seed summary =====
+seed 40
+  test yield  R2 0.0534 | RMSE 27.1056 | MAE 21.8788
+===== SM_LOLO_PtBu3 | lambda_qm 0.01 mean ± std over 1 seeds =====
+test yield  R2 0.0534 ± nan | RMSE 27.1056 ± nan | MAE 21.8788 ± nan
+descriptor weights mean ± std | mono
+  dipolemoment_delta  3.5714287% ± nan%
+  qpole_amp_delta  3.5714287% ± nan%
+  qpoletens_xx_delta  3.5714287% ± nan%
+  qpoletens_yy_delta  3.5714287% ± nan%
+  qpoletens_zz_delta  3.5714287% ± nan%
+  pyr_P_delta  3.5714287% ± nan%
+  pyr_alpha_delta  3.5714287% ± nan%
+  vbur_vbur_delta  3.5714287% ± nan%
+  vbur_qvbur_min_delta  3.5714287% ± nan%
+  vbur_qvbur_max_delta  3.5714287% ± nan%
+  vbur_qvtot_min_delta  3.5714287% ± nan%
+  vbur_qvtot_max_delta  3.5714287% ± nan%
+  vbur_max_delta_qvbur_delta  3.5714287% ± nan%
+  vbur_max_delta_qvtot_delta  3.5714287% ± nan%
+  vbur_ovbur_min_delta  3.5714287% ± nan%
+  vbur_ovbur_max_delta  3.5714287% ± nan%
+  vbur_ovtot_min_delta  3.5714287% ± nan%
+  vbur_ovtot_max_delta  3.5714287% ± nan%
+  vbur_near_vbur_delta  3.5714287% ± nan%
+  vbur_far_vbur_delta  3.5714287% ± nan%
+  vbur_near_vtot_delta  3.5714287% ± nan%
+  vbur_far_vtot_delta  3.5714287% ± nan%
+  sterimol_B1_delta  3.5714287% ± nan%
+  sterimol_B5_delta  3.5714287% ± nan%
+  sterimol_L_delta  3.5714287% ± nan%
+  sterimol_burB1_delta  3.5714287% ± nan%
+  sterimol_burB5_delta  3.5714287% ± nan%
+  sterimol_burL_delta  3.5714287% ± nan%
+===== split SM_LOLO_PPh3 | lambda_qm 0.01 =====
+===== split SM_LOLO_PPh3 | lambda_qm 0.01 | seed 40 =====
+source train: <REPO_ROOT>/data/splits/SM_LOLO_PPh3/seed40/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_LOLO_PPh3/seed40/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_LOLO_PPh3/seed40/test.csv
+seed 40 | train size: 3024 | val size: 336 | test size: 480
+QM monophosphine: 1,531 ligands | 28 descriptors | batch 17
+joint training: all 3024 train rows; HiTEA outer set (480 rows; 0 rows with a test ligand removed) for descriptor weights; validation (336 rows) for checkpoint selection
+trainable params: 609,437 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 828.2628 MAE 24.1781 qm_sum 0.9901 | val MSE 528.1661 MAE 18.4328 | meta outer mse n/a gradient RMS n/a | 1.3s  <- best
+  aux train batches | mono desc MSE 0.9901
+  aux eval full corpus | mono desc MSE 1.0016
+  outer set (hitea, 480 rows) | R2 0.3591 | RMSE 25.2336 | MAE 20.8392
+best val MSE: 528.1661
+descriptor weights | mono
+  dipolemoment_delta  3.5714287%
+  qpole_amp_delta  3.5714287%
+  qpoletens_xx_delta  3.5714287%
+  qpoletens_yy_delta  3.5714287%
+  qpoletens_zz_delta  3.5714287%
+  pyr_P_delta  3.5714287%
+  pyr_alpha_delta  3.5714287%
+  vbur_vbur_delta  3.5714287%
+  vbur_qvbur_min_delta  3.5714287%
+  vbur_qvbur_max_delta  3.5714287%
+  vbur_qvtot_min_delta  3.5714287%
+  vbur_qvtot_max_delta  3.5714287%
+  vbur_max_delta_qvbur_delta  3.5714287%
+  vbur_max_delta_qvtot_delta  3.5714287%
+  vbur_ovbur_min_delta  3.5714287%
+  vbur_ovbur_max_delta  3.5714287%
+  vbur_ovtot_min_delta  3.5714287%
+  vbur_ovtot_max_delta  3.5714287%
+  vbur_near_vbur_delta  3.5714287%
+  vbur_far_vbur_delta  3.5714287%
+  vbur_near_vtot_delta  3.5714287%
+  vbur_far_vtot_delta  3.5714287%
+  sterimol_B1_delta  3.5714287%
+  sterimol_B5_delta  3.5714287%
+  sterimol_L_delta  3.5714287%
+  sterimol_burB1_delta  3.5714287%
+  sterimol_burB5_delta  3.5714287%
+  sterimol_burL_delta  3.5714287%
+using in-memory best weights
+test  R2 0.3591 | RMSE 25.2336 | MAE 20.8392
+test by ligand:
+  P(Ph)3         n= 480  R2 0.3591 | RMSE 25.2336 | MAE 20.8392
+===== SM_LOLO_PPh3 | lambda_qm 0.01 per-seed summary =====
+seed 40
+  test yield  R2 0.3591 | RMSE 25.2336 | MAE 20.8392
+===== SM_LOLO_PPh3 | lambda_qm 0.01 mean ± std over 1 seeds =====
+test yield  R2 0.3591 ± nan | RMSE 25.2336 ± nan | MAE 20.8392 ± nan
+descriptor weights mean ± std | mono
+  dipolemoment_delta  3.5714287% ± nan%
+  qpole_amp_delta  3.5714287% ± nan%
+  qpoletens_xx_delta  3.5714287% ± nan%
+  qpoletens_yy_delta  3.5714287% ± nan%
+  qpoletens_zz_delta  3.5714287% ± nan%
+  pyr_P_delta  3.5714287% ± nan%
+  pyr_alpha_delta  3.5714287% ± nan%
+  vbur_vbur_delta  3.5714287% ± nan%
+  vbur_qvbur_min_delta  3.5714287% ± nan%
+  vbur_qvbur_max_delta  3.5714287% ± nan%
+  vbur_qvtot_min_delta  3.5714287% ± nan%
+  vbur_qvtot_max_delta  3.5714287% ± nan%
+  vbur_max_delta_qvbur_delta  3.5714287% ± nan%
+  vbur_max_delta_qvtot_delta  3.5714287% ± nan%
+  vbur_ovbur_min_delta  3.5714287% ± nan%
+  vbur_ovbur_max_delta  3.5714287% ± nan%
+  vbur_ovtot_min_delta  3.5714287% ± nan%
+  vbur_ovtot_max_delta  3.5714287% ± nan%
+  vbur_near_vbur_delta  3.5714287% ± nan%
+  vbur_far_vbur_delta  3.5714287% ± nan%
+  vbur_near_vtot_delta  3.5714287% ± nan%
+  vbur_far_vtot_delta  3.5714287% ± nan%
+  sterimol_B1_delta  3.5714287% ± nan%
+  sterimol_B5_delta  3.5714287% ± nan%
+  sterimol_L_delta  3.5714287% ± nan%
+  sterimol_burB1_delta  3.5714287% ± nan%
+  sterimol_burB5_delta  3.5714287% ± nan%
+  sterimol_burL_delta  3.5714287% ± nan%
+===== split SM_LOLO_AmPhos | lambda_qm 0.01 =====
+===== split SM_LOLO_AmPhos | lambda_qm 0.01 | seed 40 =====
+source train: <REPO_ROOT>/data/splits/SM_LOLO_AmPhos/seed40/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_LOLO_AmPhos/seed40/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_LOLO_AmPhos/seed40/test.csv
+seed 40 | train size: 3024 | val size: 336 | test size: 480
+QM monophosphine: 1,531 ligands | 28 descriptors | batch 17
+joint training: all 3024 train rows; HiTEA outer set (480 rows; 0 rows with a test ligand removed) for descriptor weights; validation (336 rows) for checkpoint selection
+trainable params: 609,437 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 901.5784 MAE 24.9983 qm_sum 0.9910 | val MSE 448.8295 MAE 16.9640 | meta outer mse n/a gradient RMS n/a | 1.3s  <- best
+  aux train batches | mono desc MSE 0.9910
+  aux eval full corpus | mono desc MSE 1.0025
+  outer set (hitea, 480 rows) | R2 0.4264 | RMSE 22.6073 | MAE 18.6755
+best val MSE: 448.8295
+descriptor weights | mono
+  dipolemoment_delta  3.5714287%
+  qpole_amp_delta  3.5714287%
+  qpoletens_xx_delta  3.5714287%
+  qpoletens_yy_delta  3.5714287%
+  qpoletens_zz_delta  3.5714287%
+  pyr_P_delta  3.5714287%
+  pyr_alpha_delta  3.5714287%
+  vbur_vbur_delta  3.5714287%
+  vbur_qvbur_min_delta  3.5714287%
+  vbur_qvbur_max_delta  3.5714287%
+  vbur_qvtot_min_delta  3.5714287%
+  vbur_qvtot_max_delta  3.5714287%
+  vbur_max_delta_qvbur_delta  3.5714287%
+  vbur_max_delta_qvtot_delta  3.5714287%
+  vbur_ovbur_min_delta  3.5714287%
+  vbur_ovbur_max_delta  3.5714287%
+  vbur_ovtot_min_delta  3.5714287%
+  vbur_ovtot_max_delta  3.5714287%
+  vbur_near_vbur_delta  3.5714287%
+  vbur_far_vbur_delta  3.5714287%
+  vbur_near_vtot_delta  3.5714287%
+  vbur_far_vtot_delta  3.5714287%
+  sterimol_B1_delta  3.5714287%
+  sterimol_B5_delta  3.5714287%
+  sterimol_L_delta  3.5714287%
+  sterimol_burB1_delta  3.5714287%
+  sterimol_burB5_delta  3.5714287%
+  sterimol_burL_delta  3.5714287%
+using in-memory best weights
+test  R2 0.4264 | RMSE 22.6073 | MAE 18.6755
+test by ligand:
+  AmPhos         n= 480  R2 0.4264 | RMSE 22.6073 | MAE 18.6755
+===== SM_LOLO_AmPhos | lambda_qm 0.01 per-seed summary =====
+seed 40
+  test yield  R2 0.4264 | RMSE 22.6073 | MAE 18.6755
+===== SM_LOLO_AmPhos | lambda_qm 0.01 mean ± std over 1 seeds =====
+test yield  R2 0.4264 ± nan | RMSE 22.6073 ± nan | MAE 18.6755 ± nan
+descriptor weights mean ± std | mono
+  dipolemoment_delta  3.5714287% ± nan%
+  qpole_amp_delta  3.5714287% ± nan%
+  qpoletens_xx_delta  3.5714287% ± nan%
+  qpoletens_yy_delta  3.5714287% ± nan%
+  qpoletens_zz_delta  3.5714287% ± nan%
+  pyr_P_delta  3.5714287% ± nan%
+  pyr_alpha_delta  3.5714287% ± nan%
+  vbur_vbur_delta  3.5714287% ± nan%
+  vbur_qvbur_min_delta  3.5714287% ± nan%
+  vbur_qvbur_max_delta  3.5714287% ± nan%
+  vbur_qvtot_min_delta  3.5714287% ± nan%
+  vbur_qvtot_max_delta  3.5714287% ± nan%
+  vbur_max_delta_qvbur_delta  3.5714287% ± nan%
+  vbur_max_delta_qvtot_delta  3.5714287% ± nan%
+  vbur_ovbur_min_delta  3.5714287% ± nan%
+  vbur_ovbur_max_delta  3.5714287% ± nan%
+  vbur_ovtot_min_delta  3.5714287% ± nan%
+  vbur_ovtot_max_delta  3.5714287% ± nan%
+  vbur_near_vbur_delta  3.5714287% ± nan%
+  vbur_far_vbur_delta  3.5714287% ± nan%
+  vbur_near_vtot_delta  3.5714287% ± nan%
+  vbur_far_vtot_delta  3.5714287% ± nan%
+  sterimol_B1_delta  3.5714287% ± nan%
+  sterimol_B5_delta  3.5714287% ± nan%
+  sterimol_L_delta  3.5714287% ± nan%
+  sterimol_burB1_delta  3.5714287% ± nan%
+  sterimol_burB5_delta  3.5714287% ± nan%
+  sterimol_burL_delta  3.5714287% ± nan%
+===== split SM_LOLO_PCy3 | lambda_qm 0.01 =====
+===== split SM_LOLO_PCy3 | lambda_qm 0.01 | seed 40 =====
+source train: <REPO_ROOT>/data/splits/SM_LOLO_PCy3/seed40/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_LOLO_PCy3/seed40/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_LOLO_PCy3/seed40/test.csv
+seed 40 | train size: 3024 | val size: 336 | test size: 480
+QM monophosphine: 1,531 ligands | 28 descriptors | batch 17
+joint training: all 3024 train rows; HiTEA outer set (480 rows; 0 rows with a test ligand removed) for descriptor weights; validation (336 rows) for checkpoint selection
+trainable params: 609,437 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 895.3386 MAE 25.0858 qm_sum 0.9910 | val MSE 546.1492 MAE 18.5091 | meta outer mse n/a gradient RMS n/a | 1.3s  <- best
+  aux train batches | mono desc MSE 0.9910
+  aux eval full corpus | mono desc MSE 1.0029
+  outer set (hitea, 480 rows) | R2 0.4049 | RMSE 21.8810 | MAE 17.6456
+best val MSE: 546.1492
+descriptor weights | mono
+  dipolemoment_delta  3.5714287%
+  qpole_amp_delta  3.5714287%
+  qpoletens_xx_delta  3.5714287%
+  qpoletens_yy_delta  3.5714287%
+  qpoletens_zz_delta  3.5714287%
+  pyr_P_delta  3.5714287%
+  pyr_alpha_delta  3.5714287%
+  vbur_vbur_delta  3.5714287%
+  vbur_qvbur_min_delta  3.5714287%
+  vbur_qvbur_max_delta  3.5714287%
+  vbur_qvtot_min_delta  3.5714287%
+  vbur_qvtot_max_delta  3.5714287%
+  vbur_max_delta_qvbur_delta  3.5714287%
+  vbur_max_delta_qvtot_delta  3.5714287%
+  vbur_ovbur_min_delta  3.5714287%
+  vbur_ovbur_max_delta  3.5714287%
+  vbur_ovtot_min_delta  3.5714287%
+  vbur_ovtot_max_delta  3.5714287%
+  vbur_near_vbur_delta  3.5714287%
+  vbur_far_vbur_delta  3.5714287%
+  vbur_near_vtot_delta  3.5714287%
+  vbur_far_vtot_delta  3.5714287%
+  sterimol_B1_delta  3.5714287%
+  sterimol_B5_delta  3.5714287%
+  sterimol_L_delta  3.5714287%
+  sterimol_burB1_delta  3.5714287%
+  sterimol_burB5_delta  3.5714287%
+  sterimol_burL_delta  3.5714287%
+using in-memory best weights
+test  R2 0.4049 | RMSE 21.8810 | MAE 17.6456
+test by ligand:
+  P(Cy)3         n= 480  R2 0.4049 | RMSE 21.8810 | MAE 17.6456
+===== SM_LOLO_PCy3 | lambda_qm 0.01 per-seed summary =====
+seed 40
+  test yield  R2 0.4049 | RMSE 21.8810 | MAE 17.6456
+===== SM_LOLO_PCy3 | lambda_qm 0.01 mean ± std over 1 seeds =====
+test yield  R2 0.4049 ± nan | RMSE 21.8810 ± nan | MAE 17.6456 ± nan
+descriptor weights mean ± std | mono
+  dipolemoment_delta  3.5714287% ± nan%
+  qpole_amp_delta  3.5714287% ± nan%
+  qpoletens_xx_delta  3.5714287% ± nan%
+  qpoletens_yy_delta  3.5714287% ± nan%
+  qpoletens_zz_delta  3.5714287% ± nan%
+  pyr_P_delta  3.5714287% ± nan%
+  pyr_alpha_delta  3.5714287% ± nan%
+  vbur_vbur_delta  3.5714287% ± nan%
+  vbur_qvbur_min_delta  3.5714287% ± nan%
+  vbur_qvbur_max_delta  3.5714287% ± nan%
+  vbur_qvtot_min_delta  3.5714287% ± nan%
+  vbur_qvtot_max_delta  3.5714287% ± nan%
+  vbur_max_delta_qvbur_delta  3.5714287% ± nan%
+  vbur_max_delta_qvtot_delta  3.5714287% ± nan%
+  vbur_ovbur_min_delta  3.5714287% ± nan%
+  vbur_ovbur_max_delta  3.5714287% ± nan%
+  vbur_ovtot_min_delta  3.5714287% ± nan%
+  vbur_ovtot_max_delta  3.5714287% ± nan%
+  vbur_near_vbur_delta  3.5714287% ± nan%
+  vbur_far_vbur_delta  3.5714287% ± nan%
+  vbur_near_vtot_delta  3.5714287% ± nan%
+  vbur_far_vtot_delta  3.5714287% ± nan%
+  sterimol_B1_delta  3.5714287% ± nan%
+  sterimol_B5_delta  3.5714287% ± nan%
+  sterimol_L_delta  3.5714287% ± nan%
+  sterimol_burB1_delta  3.5714287% ± nan%
+  sterimol_burB5_delta  3.5714287% ± nan%
+  sterimol_burL_delta  3.5714287% ± nan%
+===== split SM_LOLO_PoTol3 | lambda_qm 0.01 =====
+===== split SM_LOLO_PoTol3 | lambda_qm 0.01 | seed 40 =====
+source train: <REPO_ROOT>/data/splits/SM_LOLO_PoTol3/seed40/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_LOLO_PoTol3/seed40/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_LOLO_PoTol3/seed40/test.csv
+seed 40 | train size: 3024 | val size: 336 | test size: 480
+QM monophosphine: 1,531 ligands | 28 descriptors | batch 17
+joint training: all 3024 train rows; HiTEA outer set (480 rows; 0 rows with a test ligand removed) for descriptor weights; validation (336 rows) for checkpoint selection
+trainable params: 609,437 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 944.8594 MAE 25.6878 qm_sum 0.9909 | val MSE 566.4441 MAE 18.7228 | meta outer mse n/a gradient RMS n/a | 1.3s  <- best
+  aux train batches | mono desc MSE 0.9909
+  aux eval full corpus | mono desc MSE 1.0024
+  outer set (hitea, 480 rows) | R2 -0.3208 | RMSE 30.4188 | MAE 24.6662
+best val MSE: 566.4441
+descriptor weights | mono
+  dipolemoment_delta  3.5714287%
+  qpole_amp_delta  3.5714287%
+  qpoletens_xx_delta  3.5714287%
+  qpoletens_yy_delta  3.5714287%
+  qpoletens_zz_delta  3.5714287%
+  pyr_P_delta  3.5714287%
+  pyr_alpha_delta  3.5714287%
+  vbur_vbur_delta  3.5714287%
+  vbur_qvbur_min_delta  3.5714287%
+  vbur_qvbur_max_delta  3.5714287%
+  vbur_qvtot_min_delta  3.5714287%
+  vbur_qvtot_max_delta  3.5714287%
+  vbur_max_delta_qvbur_delta  3.5714287%
+  vbur_max_delta_qvtot_delta  3.5714287%
+  vbur_ovbur_min_delta  3.5714287%
+  vbur_ovbur_max_delta  3.5714287%
+  vbur_ovtot_min_delta  3.5714287%
+  vbur_ovtot_max_delta  3.5714287%
+  vbur_near_vbur_delta  3.5714287%
+  vbur_far_vbur_delta  3.5714287%
+  vbur_near_vtot_delta  3.5714287%
+  vbur_far_vtot_delta  3.5714287%
+  sterimol_B1_delta  3.5714287%
+  sterimol_B5_delta  3.5714287%
+  sterimol_L_delta  3.5714287%
+  sterimol_burB1_delta  3.5714287%
+  sterimol_burB5_delta  3.5714287%
+  sterimol_burL_delta  3.5714287%
+using in-memory best weights
+test  R2 -0.3208 | RMSE 30.4188 | MAE 24.6662
+test by ligand:
+  P(o-Tol)3      n= 480  R2 -0.3208 | RMSE 30.4188 | MAE 24.6662
+===== SM_LOLO_PoTol3 | lambda_qm 0.01 per-seed summary =====
+seed 40
+  test yield  R2 -0.3208 | RMSE 30.4188 | MAE 24.6662
+===== SM_LOLO_PoTol3 | lambda_qm 0.01 mean ± std over 1 seeds =====
+test yield  R2 -0.3208 ± nan | RMSE 30.4188 ± nan | MAE 24.6662 ± nan
+descriptor weights mean ± std | mono
+  dipolemoment_delta  3.5714287% ± nan%
+  qpole_amp_delta  3.5714287% ± nan%
+  qpoletens_xx_delta  3.5714287% ± nan%
+  qpoletens_yy_delta  3.5714287% ± nan%
+  qpoletens_zz_delta  3.5714287% ± nan%
+  pyr_P_delta  3.5714287% ± nan%
+  pyr_alpha_delta  3.5714287% ± nan%
+  vbur_vbur_delta  3.5714287% ± nan%
+  vbur_qvbur_min_delta  3.5714287% ± nan%
+  vbur_qvbur_max_delta  3.5714287% ± nan%
+  vbur_qvtot_min_delta  3.5714287% ± nan%
+  vbur_qvtot_max_delta  3.5714287% ± nan%
+  vbur_max_delta_qvbur_delta  3.5714287% ± nan%
+  vbur_max_delta_qvtot_delta  3.5714287% ± nan%
+  vbur_ovbur_min_delta  3.5714287% ± nan%
+  vbur_ovbur_max_delta  3.5714287% ± nan%
+  vbur_ovtot_min_delta  3.5714287% ± nan%
+  vbur_ovtot_max_delta  3.5714287% ± nan%
+  vbur_near_vbur_delta  3.5714287% ± nan%
+  vbur_far_vbur_delta  3.5714287% ± nan%
+  vbur_near_vtot_delta  3.5714287% ± nan%
+  vbur_far_vtot_delta  3.5714287% ± nan%
+  sterimol_B1_delta  3.5714287% ± nan%
+  sterimol_B5_delta  3.5714287% ± nan%
+  sterimol_L_delta  3.5714287% ± nan%
+  sterimol_burB1_delta  3.5714287% ± nan%
+  sterimol_burB5_delta  3.5714287% ± nan%
+  sterimol_burL_delta  3.5714287% ± nan%
+===== split SM_LOLO_CataCXiumA | lambda_qm 0.01 =====
+===== split SM_LOLO_CataCXiumA | lambda_qm 0.01 | seed 40 =====
+source train: <REPO_ROOT>/data/splits/SM_LOLO_CataCXiumA/seed40/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_LOLO_CataCXiumA/seed40/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_LOLO_CataCXiumA/seed40/test.csv
+seed 40 | train size: 3024 | val size: 336 | test size: 480
+QM monophosphine: 1,531 ligands | 28 descriptors | batch 17
+joint training: all 3024 train rows; HiTEA outer set (480 rows; 0 rows with a test ligand removed) for descriptor weights; validation (336 rows) for checkpoint selection
+trainable params: 609,437 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 897.5453 MAE 24.9454 qm_sum 0.9913 | val MSE 443.6148 MAE 16.7502 | meta outer mse n/a gradient RMS n/a | 1.2s  <- best
+  aux train batches | mono desc MSE 0.9913
+  aux eval full corpus | mono desc MSE 1.0026
+  outer set (hitea, 480 rows) | R2 0.3492 | RMSE 23.5491 | MAE 19.6295
+best val MSE: 443.6148
+descriptor weights | mono
+  dipolemoment_delta  3.5714287%
+  qpole_amp_delta  3.5714287%
+  qpoletens_xx_delta  3.5714287%
+  qpoletens_yy_delta  3.5714287%
+  qpoletens_zz_delta  3.5714287%
+  pyr_P_delta  3.5714287%
+  pyr_alpha_delta  3.5714287%
+  vbur_vbur_delta  3.5714287%
+  vbur_qvbur_min_delta  3.5714287%
+  vbur_qvbur_max_delta  3.5714287%
+  vbur_qvtot_min_delta  3.5714287%
+  vbur_qvtot_max_delta  3.5714287%
+  vbur_max_delta_qvbur_delta  3.5714287%
+  vbur_max_delta_qvtot_delta  3.5714287%
+  vbur_ovbur_min_delta  3.5714287%
+  vbur_ovbur_max_delta  3.5714287%
+  vbur_ovtot_min_delta  3.5714287%
+  vbur_ovtot_max_delta  3.5714287%
+  vbur_near_vbur_delta  3.5714287%
+  vbur_far_vbur_delta  3.5714287%
+  vbur_near_vtot_delta  3.5714287%
+  vbur_far_vtot_delta  3.5714287%
+  sterimol_B1_delta  3.5714287%
+  sterimol_B5_delta  3.5714287%
+  sterimol_L_delta  3.5714287%
+  sterimol_burB1_delta  3.5714287%
+  sterimol_burB5_delta  3.5714287%
+  sterimol_burL_delta  3.5714287%
+using in-memory best weights
+test  R2 0.3492 | RMSE 23.5491 | MAE 19.6295
+test by ligand:
+  CataCXium A    n= 480  R2 0.3492 | RMSE 23.5491 | MAE 19.6295
+===== SM_LOLO_CataCXiumA | lambda_qm 0.01 per-seed summary =====
+seed 40
+  test yield  R2 0.3492 | RMSE 23.5491 | MAE 19.6295
+===== SM_LOLO_CataCXiumA | lambda_qm 0.01 mean ± std over 1 seeds =====
+test yield  R2 0.3492 ± nan | RMSE 23.5491 ± nan | MAE 19.6295 ± nan
+descriptor weights mean ± std | mono
+  dipolemoment_delta  3.5714287% ± nan%
+  qpole_amp_delta  3.5714287% ± nan%
+  qpoletens_xx_delta  3.5714287% ± nan%
+  qpoletens_yy_delta  3.5714287% ± nan%
+  qpoletens_zz_delta  3.5714287% ± nan%
+  pyr_P_delta  3.5714287% ± nan%
+  pyr_alpha_delta  3.5714287% ± nan%
+  vbur_vbur_delta  3.5714287% ± nan%
+  vbur_qvbur_min_delta  3.5714287% ± nan%
+  vbur_qvbur_max_delta  3.5714287% ± nan%
+  vbur_qvtot_min_delta  3.5714287% ± nan%
+  vbur_qvtot_max_delta  3.5714287% ± nan%
+  vbur_max_delta_qvbur_delta  3.5714287% ± nan%
+  vbur_max_delta_qvtot_delta  3.5714287% ± nan%
+  vbur_ovbur_min_delta  3.5714287% ± nan%
+  vbur_ovbur_max_delta  3.5714287% ± nan%
+  vbur_ovtot_min_delta  3.5714287% ± nan%
+  vbur_ovtot_max_delta  3.5714287% ± nan%
+  vbur_near_vbur_delta  3.5714287% ± nan%
+  vbur_far_vbur_delta  3.5714287% ± nan%
+  vbur_near_vtot_delta  3.5714287% ± nan%
+  vbur_far_vtot_delta  3.5714287% ± nan%
+  sterimol_B1_delta  3.5714287% ± nan%
+  sterimol_B5_delta  3.5714287% ± nan%
+  sterimol_L_delta  3.5714287% ± nan%
+  sterimol_burB1_delta  3.5714287% ± nan%
+  sterimol_burB5_delta  3.5714287% ± nan%
+  sterimol_burL_delta  3.5714287% ± nan%
+===== split SM_LOLO_SPhos | lambda_qm 0.01 =====
+===== split SM_LOLO_SPhos | lambda_qm 0.01 | seed 40 =====
+source train: <REPO_ROOT>/data/splits/SM_LOLO_SPhos/seed40/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_LOLO_SPhos/seed40/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_LOLO_SPhos/seed40/test.csv
+seed 40 | train size: 3024 | val size: 336 | test size: 480
+QM monophosphine: 1,531 ligands | 28 descriptors | batch 17
+joint training: all 3024 train rows; HiTEA outer set (480 rows; 0 rows with a test ligand removed) for descriptor weights; validation (336 rows) for checkpoint selection
+trainable params: 609,437 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 904.2427 MAE 25.2412 qm_sum 0.9909 | val MSE 543.0783 MAE 19.0363 | meta outer mse n/a gradient RMS n/a | 1.3s  <- best
+  aux train batches | mono desc MSE 0.9909
+  aux eval full corpus | mono desc MSE 1.0025
+  outer set (hitea, 480 rows) | R2 0.4963 | RMSE 19.4635 | MAE 16.0132
+best val MSE: 543.0783
+descriptor weights | mono
+  dipolemoment_delta  3.5714287%
+  qpole_amp_delta  3.5714287%
+  qpoletens_xx_delta  3.5714287%
+  qpoletens_yy_delta  3.5714287%
+  qpoletens_zz_delta  3.5714287%
+  pyr_P_delta  3.5714287%
+  pyr_alpha_delta  3.5714287%
+  vbur_vbur_delta  3.5714287%
+  vbur_qvbur_min_delta  3.5714287%
+  vbur_qvbur_max_delta  3.5714287%
+  vbur_qvtot_min_delta  3.5714287%
+  vbur_qvtot_max_delta  3.5714287%
+  vbur_max_delta_qvbur_delta  3.5714287%
+  vbur_max_delta_qvtot_delta  3.5714287%
+  vbur_ovbur_min_delta  3.5714287%
+  vbur_ovbur_max_delta  3.5714287%
+  vbur_ovtot_min_delta  3.5714287%
+  vbur_ovtot_max_delta  3.5714287%
+  vbur_near_vbur_delta  3.5714287%
+  vbur_far_vbur_delta  3.5714287%
+  vbur_near_vtot_delta  3.5714287%
+  vbur_far_vtot_delta  3.5714287%
+  sterimol_B1_delta  3.5714287%
+  sterimol_B5_delta  3.5714287%
+  sterimol_L_delta  3.5714287%
+  sterimol_burB1_delta  3.5714287%
+  sterimol_burB5_delta  3.5714287%
+  sterimol_burL_delta  3.5714287%
+using in-memory best weights
+test  R2 0.4963 | RMSE 19.4635 | MAE 16.0132
+test by ligand:
+  SPhos          n= 480  R2 0.4963 | RMSE 19.4635 | MAE 16.0132
+===== SM_LOLO_SPhos | lambda_qm 0.01 per-seed summary =====
+seed 40
+  test yield  R2 0.4963 | RMSE 19.4635 | MAE 16.0132
+===== SM_LOLO_SPhos | lambda_qm 0.01 mean ± std over 1 seeds =====
+test yield  R2 0.4963 ± nan | RMSE 19.4635 ± nan | MAE 16.0132 ± nan
+descriptor weights mean ± std | mono
+  dipolemoment_delta  3.5714287% ± nan%
+  qpole_amp_delta  3.5714287% ± nan%
+  qpoletens_xx_delta  3.5714287% ± nan%
+  qpoletens_yy_delta  3.5714287% ± nan%
+  qpoletens_zz_delta  3.5714287% ± nan%
+  pyr_P_delta  3.5714287% ± nan%
+  pyr_alpha_delta  3.5714287% ± nan%
+  vbur_vbur_delta  3.5714287% ± nan%
+  vbur_qvbur_min_delta  3.5714287% ± nan%
+  vbur_qvbur_max_delta  3.5714287% ± nan%
+  vbur_qvtot_min_delta  3.5714287% ± nan%
+  vbur_qvtot_max_delta  3.5714287% ± nan%
+  vbur_max_delta_qvbur_delta  3.5714287% ± nan%
+  vbur_max_delta_qvtot_delta  3.5714287% ± nan%
+  vbur_ovbur_min_delta  3.5714287% ± nan%
+  vbur_ovbur_max_delta  3.5714287% ± nan%
+  vbur_ovtot_min_delta  3.5714287% ± nan%
+  vbur_ovtot_max_delta  3.5714287% ± nan%
+  vbur_near_vbur_delta  3.5714287% ± nan%
+  vbur_far_vbur_delta  3.5714287% ± nan%
+  vbur_near_vtot_delta  3.5714287% ± nan%
+  vbur_far_vtot_delta  3.5714287% ± nan%
+  sterimol_B1_delta  3.5714287% ± nan%
+  sterimol_B5_delta  3.5714287% ± nan%
+  sterimol_L_delta  3.5714287% ± nan%
+  sterimol_burB1_delta  3.5714287% ± nan%
+  sterimol_burB5_delta  3.5714287% ± nan%
+  sterimol_burL_delta  3.5714287% ± nan%
+===== split SM_LOLO_XPhos | lambda_qm 0.01 =====
+===== split SM_LOLO_XPhos | lambda_qm 0.01 | seed 40 =====
+source train: <REPO_ROOT>/data/splits/SM_LOLO_XPhos/seed40/train.csv
+source validation: <REPO_ROOT>/data/splits/SM_LOLO_XPhos/seed40/validation.csv
+source test: <REPO_ROOT>/data/splits/SM_LOLO_XPhos/seed40/test.csv
+seed 40 | train size: 3024 | val size: 336 | test size: 480
+QM monophosphine: 1,531 ligands | 28 descriptors | batch 17
+joint training: all 3024 train rows; HiTEA outer set (480 rows; 0 rows with a test ligand removed) for descriptor weights; validation (336 rows) for checkpoint selection
+trainable params: 609,437 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 904.4984 MAE 25.2385 qm_sum 0.9916 | val MSE 477.7342 MAE 17.7333 | meta outer mse n/a gradient RMS n/a | 1.3s  <- best
+  aux train batches | mono desc MSE 0.9916
+  aux eval full corpus | mono desc MSE 1.0029
+  outer set (hitea, 480 rows) | R2 0.3932 | RMSE 21.1691 | MAE 17.0889
+best val MSE: 477.7342
+descriptor weights | mono
+  dipolemoment_delta  3.5714287%
+  qpole_amp_delta  3.5714287%
+  qpoletens_xx_delta  3.5714287%
+  qpoletens_yy_delta  3.5714287%
+  qpoletens_zz_delta  3.5714287%
+  pyr_P_delta  3.5714287%
+  pyr_alpha_delta  3.5714287%
+  vbur_vbur_delta  3.5714287%
+  vbur_qvbur_min_delta  3.5714287%
+  vbur_qvbur_max_delta  3.5714287%
+  vbur_qvtot_min_delta  3.5714287%
+  vbur_qvtot_max_delta  3.5714287%
+  vbur_max_delta_qvbur_delta  3.5714287%
+  vbur_max_delta_qvtot_delta  3.5714287%
+  vbur_ovbur_min_delta  3.5714287%
+  vbur_ovbur_max_delta  3.5714287%
+  vbur_ovtot_min_delta  3.5714287%
+  vbur_ovtot_max_delta  3.5714287%
+  vbur_near_vbur_delta  3.5714287%
+  vbur_far_vbur_delta  3.5714287%
+  vbur_near_vtot_delta  3.5714287%
+  vbur_far_vtot_delta  3.5714287%
+  sterimol_B1_delta  3.5714287%
+  sterimol_B5_delta  3.5714287%
+  sterimol_L_delta  3.5714287%
+  sterimol_burB1_delta  3.5714287%
+  sterimol_burB5_delta  3.5714287%
+  sterimol_burL_delta  3.5714287%
+using in-memory best weights
+test  R2 0.3932 | RMSE 21.1691 | MAE 17.0889
+test by ligand:
+  XPhos          n= 480  R2 0.3932 | RMSE 21.1691 | MAE 17.0889
+===== SM_LOLO_XPhos | lambda_qm 0.01 per-seed summary =====
+seed 40
+  test yield  R2 0.3932 | RMSE 21.1691 | MAE 17.0889
+===== SM_LOLO_XPhos | lambda_qm 0.01 mean ± std over 1 seeds =====
+test yield  R2 0.3932 ± nan | RMSE 21.1691 ± nan | MAE 17.0889 ± nan
+descriptor weights mean ± std | mono
+  dipolemoment_delta  3.5714287% ± nan%
+  qpole_amp_delta  3.5714287% ± nan%
+  qpoletens_xx_delta  3.5714287% ± nan%
+  qpoletens_yy_delta  3.5714287% ± nan%
+  qpoletens_zz_delta  3.5714287% ± nan%
+  pyr_P_delta  3.5714287% ± nan%
+  pyr_alpha_delta  3.5714287% ± nan%
+  vbur_vbur_delta  3.5714287% ± nan%
+  vbur_qvbur_min_delta  3.5714287% ± nan%
+  vbur_qvbur_max_delta  3.5714287% ± nan%
+  vbur_qvtot_min_delta  3.5714287% ± nan%
+  vbur_qvtot_max_delta  3.5714287% ± nan%
+  vbur_max_delta_qvbur_delta  3.5714287% ± nan%
+  vbur_max_delta_qvtot_delta  3.5714287% ± nan%
+  vbur_ovbur_min_delta  3.5714287% ± nan%
+  vbur_ovbur_max_delta  3.5714287% ± nan%
+  vbur_ovtot_min_delta  3.5714287% ± nan%
+  vbur_ovtot_max_delta  3.5714287% ± nan%
+  vbur_near_vbur_delta  3.5714287% ± nan%
+  vbur_far_vbur_delta  3.5714287% ± nan%
+  vbur_near_vtot_delta  3.5714287% ± nan%
+  vbur_far_vtot_delta  3.5714287% ± nan%
+  sterimol_B1_delta  3.5714287% ± nan%
+  sterimol_B5_delta  3.5714287% ± nan%
+  sterimol_L_delta  3.5714287% ± nan%
+  sterimol_burB1_delta  3.5714287% ± nan%
+  sterimol_burB5_delta  3.5714287% ± nan%
+  sterimol_burL_delta  3.5714287% ± nan%
+===== Perera LOLO (monophosphine reactions) | lambda_qm 0.01 all splits yield summary (1 seeds, mean ± std) =====
+SM_LOLO_PtBu3
+  test yield  R2 0.0534 ± nan | RMSE 27.1056 ± nan | MAE 21.8788 ± nan
+    P(tBu)3         R2 0.0534 ± nan | RMSE 27.1056 ± nan | MAE 21.8788 ± nan
+SM_LOLO_PPh3
+  test yield  R2 0.3591 ± nan | RMSE 25.2336 ± nan | MAE 20.8392 ± nan
+    P(Ph)3          R2 0.3591 ± nan | RMSE 25.2336 ± nan | MAE 20.8392 ± nan
+SM_LOLO_AmPhos
+  test yield  R2 0.4264 ± nan | RMSE 22.6073 ± nan | MAE 18.6755 ± nan
+    AmPhos          R2 0.4264 ± nan | RMSE 22.6073 ± nan | MAE 18.6755 ± nan
+SM_LOLO_PCy3
+  test yield  R2 0.4049 ± nan | RMSE 21.8810 ± nan | MAE 17.6456 ± nan
+    P(Cy)3          R2 0.4049 ± nan | RMSE 21.8810 ± nan | MAE 17.6456 ± nan
+SM_LOLO_PoTol3
+  test yield  R2 -0.3208 ± nan | RMSE 30.4188 ± nan | MAE 24.6662 ± nan
+    P(o-Tol)3       R2 -0.3208 ± nan | RMSE 30.4188 ± nan | MAE 24.6662 ± nan
+SM_LOLO_CataCXiumA
+  test yield  R2 0.3492 ± nan | RMSE 23.5491 ± nan | MAE 19.6295 ± nan
+    CataCXium A     R2 0.3492 ± nan | RMSE 23.5491 ± nan | MAE 19.6295 ± nan
+SM_LOLO_SPhos
+  test yield  R2 0.4963 ± nan | RMSE 19.4635 ± nan | MAE 16.0132 ± nan
+    SPhos           R2 0.4963 ± nan | RMSE 19.4635 ± nan | MAE 16.0132 ± nan
+SM_LOLO_XPhos
+  test yield  R2 0.3932 ± nan | RMSE 21.1691 ± nan | MAE 17.0889 ± nan
+    XPhos           R2 0.3932 ± nan | RMSE 21.1691 ± nan | MAE 17.0889 ± nan

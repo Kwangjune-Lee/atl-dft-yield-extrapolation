@@ -1,0 +1,1611 @@
+start-point rule: one-epoch pilot (concerted matched, seed 40, lambda_qm 1e-06) on ArylHalide_3Py_Br; lambda_qm* = largest power of ten with lambda_qm * L_qm <= L_yield, set per split
+start-point rule | ArylHalide_3Py_Br | L_yield 0.0587396 | L_qm 1.0245 | L_yield/L_qm 0.0573349 | lambda_qm* 0.01
+train_cn_coupling.py: outputs | --save 2 | test predictions <REPO_ROOT>/predictions/concerted_shuffled/cn_coupling/carbon/lam0.01
+train_cn_coupling.py: model concerted_shuffled | Ahneman C-N coupling | split ArylHalide_3Py_Br: leave one aryl halide out (validation = random 10 % of the reactions of the other 14) | descriptor task = 16 DFT descriptors of aryl halides (carbon) on the aryl halide MLP
+QM targets (16): carbon_VBur, carbon_Mulliken_charge, carbon_APT_charge, carbon_NPA_charge, carbon_NPA_core, carbon_NPA_valence, carbon_NPA_Rydberg, carbon_NPA_total, carbon_NMR_shift, carbon_NMR_anisotropy, carbon_ES_root_Mulliken_charge, carbon_ES_root_NPA_charge, carbon_ES_root_NPA_core, carbon_ES_root_NPA_valence, carbon_ES_root_NPA_Rydberg, carbon_ES_root_NPA_total
+command: <REPO_ROOT>/codes/models/model_cn_coupling.py ArylHalide_3Py_Br --seeds 45,46,47,48,49 --epochs 100 --save 2 --device mps --shuffle-qm-targets --lambda-qm 0.01 --save-predictions <REPO_ROOT>/predictions/concerted_shuffled/cn_coupling/carbon/lam0.01
+log: <REPO_ROOT>/logs/concerted_shuffled/cn_coupling/concerted_shuffled_carbon_ArylHalide_3Py_Br_lam0.01_s45-46-47-48-49_20261216_075843.log
+split: ArylHalide_3Py_Br | device: mps | seeds: 45, 46, 47, 48, 49 | lambda_qm: 0.01 | qm: aryl_halide
+versions | python 3.13.11 | torch 2.11.0 | transformers 5.6.2 | pandas 3.0.2 | numpy 2.4.2
+no input PCA | component MLP 768->128->64 (aryl halide, amine, ligand, base, additive) | reactant MLP 256->128->64 | yield 256->128->1 | conditions = z_additive + z_ligand + z_base | descriptor head 64->16 on the aryl halide MLP | loss = MSE(yield/100) + 0.01 * L_qm (mean over the 16 z-scored descriptor MSEs)
+aryl halides of the yield data in aryl_halide/aryl_halide_descriptors.csv (removed from the descriptor corpus): 15 | 2Py_Br, 2Py_Cl, 2Py_I, 3Py_Br, 3Py_Cl, 3Py_I, CF3_Br, CF3_Cl, CF3_I, Et_Br, Et_Cl, Et_I, OMe_Br, OMe_Cl, OMe_I
+external aryl_halide descriptor corpus: 747 complete aryl halides from aryl_halide/aryl_halide_descriptors.csv (0 incomplete rows and 0 duplicate SMILES dropped)
+aryl_halide/aryl_halide_descriptors.csv: 747 aryl halides x 16 descriptor targets | z-score fitted on 747 aryl halides (ddof=0, constant std->1)
+corpus exclusion: 15 aryl halides of the yield data and 15 InChIKey-14 values are absent from the descriptor corpus
+
+Loading weights:   0%|          | 0/207 [00:00<?, ?it/s]
+Loading weights: 100%|##########| 207/207 [00:00<00:00, 8794.69it/s]
+[transformers] [1mMolformerModel LOAD REPORT[0m from: ibm/MoLFormer-XL-both-10pct
+Key                                | Status     |  | 
+-----------------------------------+------------+--+-
+lm_head.transform.LayerNorm.bias   | UNEXPECTED |  | 
+lm_head.decoder.weight             | UNEXPECTED |  | 
+lm_head.transform.dense.weight     | UNEXPECTED |  | 
+lm_head.transform.LayerNorm.weight | UNEXPECTED |  | 
+lm_head.transform.dense.bias       | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+persistent encoder cache: 794 requested; 0 encoded; <REPO_ROOT>/data/encoder_cache/molformer_cn_coupling.pt
+===== lambda_qm 0.01 | loss = MSE(yield/100) + 0.01 * L_qm (mean over the 16 z-scored descriptor MSEs) =====
+===== split ArylHalide_3Py_Br | lambda_qm 0.01 =====
+===== split ArylHalide_3Py_Br | lambda_qm 0.01 | seed 45 =====
+source train: <REPO_ROOT>/data/splits/ArylHalide_3Py_Br/seed45/train.csv
+source validation: <REPO_ROOT>/data/splits/ArylHalide_3Py_Br/seed45/validation.csv
+source test: <REPO_ROOT>/data/splits/ArylHalide_3Py_Br/seed45/test.csv
+seed 45 | train size: 3622 | val size: 402 | test size: 288
+shuffled descriptor targets | aryl_halide: 747 rows permuted (745 moved) | descriptor columns, z-score statistics and initial loss scale unchanged
+QM aryl_halide: 747 aryl halides | 16 descriptors | batch 7
+concerted training: all 3622 train rows; validation (402 rows) for checkpoint selection
+trainable params: 608,657 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 669.9365 MAE 21.0775 qm_sum 1.0162 | val MSE 295.5756 MAE 14.0911 | 3.7s  <- best
+  aux train batches | aryl_halide desc MSE 1.0162
+  aux eval full corpus | aryl_halide desc MSE 1.0233
+joint epoch [2] | train MSE 232.0265 MAE 12.0475 qm_sum 1.0313 | val MSE 179.4458 MAE 9.6120 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 1.0313
+  aux eval full corpus | aryl_halide desc MSE 1.0070
+joint epoch [3] | train MSE 175.9300 MAE 10.1777 qm_sum 1.0137 | val MSE 186.4825 MAE 9.6527 | 3.0s
+  aux train batches | aryl_halide desc MSE 1.0137
+  aux eval full corpus | aryl_halide desc MSE 1.0003
+joint epoch [4] | train MSE 163.4588 MAE 9.7458 qm_sum 1.0151 | val MSE 179.3488 MAE 9.2556 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 1.0151
+  aux eval full corpus | aryl_halide desc MSE 0.9967
+joint epoch [5] | train MSE 151.6589 MAE 9.3605 qm_sum 0.9959 | val MSE 168.8284 MAE 8.9200 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9959
+  aux eval full corpus | aryl_halide desc MSE 0.9943
+joint epoch [6] | train MSE 144.0718 MAE 9.1384 qm_sum 1.0053 | val MSE 175.6343 MAE 9.3536 | 3.0s
+  aux train batches | aryl_halide desc MSE 1.0053
+  aux eval full corpus | aryl_halide desc MSE 0.9924
+joint epoch [7] | train MSE 144.3059 MAE 9.1416 qm_sum 0.9914 | val MSE 158.5908 MAE 8.6364 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9914
+  aux eval full corpus | aryl_halide desc MSE 0.9903
+joint epoch [8] | train MSE 134.1618 MAE 8.7840 qm_sum 0.9715 | val MSE 147.7683 MAE 8.0240 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9715
+  aux eval full corpus | aryl_halide desc MSE 0.9883
+joint epoch [9] | train MSE 132.4281 MAE 8.7154 qm_sum 0.9857 | val MSE 150.0096 MAE 7.9325 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.9857
+  aux eval full corpus | aryl_halide desc MSE 0.9863
+joint epoch [10] | train MSE 123.7785 MAE 8.4063 qm_sum 0.9810 | val MSE 136.6734 MAE 7.5085 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9810
+  aux eval full corpus | aryl_halide desc MSE 0.9840
+joint epoch [11] | train MSE 122.6719 MAE 8.3708 qm_sum 0.9829 | val MSE 132.0578 MAE 7.3325 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9829
+  aux eval full corpus | aryl_halide desc MSE 0.9813
+joint epoch [12] | train MSE 119.8270 MAE 8.1976 qm_sum 0.9873 | val MSE 128.6348 MAE 7.3251 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9873
+  aux eval full corpus | aryl_halide desc MSE 0.9785
+joint epoch [13] | train MSE 110.3534 MAE 7.8361 qm_sum 0.9862 | val MSE 121.8493 MAE 7.0142 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9862
+  aux eval full corpus | aryl_halide desc MSE 0.9749
+joint epoch [14] | train MSE 108.2748 MAE 7.8545 qm_sum 0.9890 | val MSE 117.0581 MAE 6.8492 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9890
+  aux eval full corpus | aryl_halide desc MSE 0.9712
+joint epoch [15] | train MSE 104.6767 MAE 7.6122 qm_sum 0.9755 | val MSE 129.7516 MAE 7.2957 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.9755
+  aux eval full corpus | aryl_halide desc MSE 0.9674
+joint epoch [16] | train MSE 107.2479 MAE 7.7534 qm_sum 0.9612 | val MSE 114.5868 MAE 6.7898 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9612
+  aux eval full corpus | aryl_halide desc MSE 0.9639
+joint epoch [17] | train MSE 103.3865 MAE 7.5847 qm_sum 0.9665 | val MSE 117.2249 MAE 6.5846 | 3.1s
+  aux train batches | aryl_halide desc MSE 0.9665
+  aux eval full corpus | aryl_halide desc MSE 0.9602
+joint epoch [18] | train MSE 100.9255 MAE 7.4679 qm_sum 0.9806 | val MSE 110.1647 MAE 6.4859 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9806
+  aux eval full corpus | aryl_halide desc MSE 0.9546
+joint epoch [19] | train MSE 100.5470 MAE 7.4738 qm_sum 0.9581 | val MSE 112.3590 MAE 6.5714 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.9581
+  aux eval full corpus | aryl_halide desc MSE 0.9514
+joint epoch [20] | train MSE 100.3326 MAE 7.4698 qm_sum 0.9673 | val MSE 111.3920 MAE 6.4914 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.9673
+  aux eval full corpus | aryl_halide desc MSE 0.9473
+joint epoch [21] | train MSE 94.8294 MAE 7.2257 qm_sum 0.9593 | val MSE 110.2467 MAE 6.2868 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.9593
+  aux eval full corpus | aryl_halide desc MSE 0.9418
+joint epoch [22] | train MSE 93.4554 MAE 7.1961 qm_sum 0.9454 | val MSE 110.9169 MAE 6.3478 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.9454
+  aux eval full corpus | aryl_halide desc MSE 0.9376
+joint epoch [23] | train MSE 91.4074 MAE 7.1189 qm_sum 0.9419 | val MSE 104.7286 MAE 6.1255 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9419
+  aux eval full corpus | aryl_halide desc MSE 0.9362
+joint epoch [24] | train MSE 94.5334 MAE 7.1910 qm_sum 0.9561 | val MSE 101.9011 MAE 6.5281 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9561
+  aux eval full corpus | aryl_halide desc MSE 0.9281
+joint epoch [25] | train MSE 88.3801 MAE 6.9343 qm_sum 0.9477 | val MSE 103.5981 MAE 6.0171 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.9477
+  aux eval full corpus | aryl_halide desc MSE 0.9221
+joint epoch [26] | train MSE 88.7187 MAE 6.9219 qm_sum 0.9188 | val MSE 100.7042 MAE 5.9335 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9188
+  aux eval full corpus | aryl_halide desc MSE 0.9193
+joint epoch [27] | train MSE 85.7484 MAE 6.8881 qm_sum 0.9263 | val MSE 99.2729 MAE 5.9195 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9263
+  aux eval full corpus | aryl_halide desc MSE 0.9137
+joint epoch [28] | train MSE 86.7092 MAE 6.8949 qm_sum 0.9234 | val MSE 101.4232 MAE 6.0075 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.9234
+  aux eval full corpus | aryl_halide desc MSE 0.9056
+joint epoch [29] | train MSE 82.1909 MAE 6.6166 qm_sum 0.9261 | val MSE 98.8216 MAE 5.9102 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9261
+  aux eval full corpus | aryl_halide desc MSE 0.9029
+joint epoch [30] | train MSE 86.8988 MAE 6.8883 qm_sum 0.9140 | val MSE 105.1579 MAE 6.0917 | 3.1s
+  aux train batches | aryl_halide desc MSE 0.9140
+  aux eval full corpus | aryl_halide desc MSE 0.8942
+joint epoch [31] | train MSE 81.5848 MAE 6.6783 qm_sum 0.9169 | val MSE 103.9263 MAE 6.0679 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.9169
+  aux eval full corpus | aryl_halide desc MSE 0.8878
+joint epoch [32] | train MSE 84.6912 MAE 6.7976 qm_sum 0.9063 | val MSE 104.3546 MAE 5.8215 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.9063
+  aux eval full corpus | aryl_halide desc MSE 0.8834
+joint epoch [33] | train MSE 81.2498 MAE 6.6676 qm_sum 0.9061 | val MSE 95.1188 MAE 5.7635 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.9061
+  aux eval full corpus | aryl_halide desc MSE 0.8747
+joint epoch [34] | train MSE 79.4703 MAE 6.5710 qm_sum 0.8979 | val MSE 97.8811 MAE 5.9150 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.8979
+  aux eval full corpus | aryl_halide desc MSE 0.8698
+joint epoch [35] | train MSE 79.0827 MAE 6.5310 qm_sum 0.8829 | val MSE 91.9294 MAE 5.5528 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.8829
+  aux eval full corpus | aryl_halide desc MSE 0.8605
+joint epoch [36] | train MSE 78.5232 MAE 6.5283 qm_sum 0.8738 | val MSE 94.1667 MAE 5.7117 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.8738
+  aux eval full corpus | aryl_halide desc MSE 0.8580
+joint epoch [37] | train MSE 78.9672 MAE 6.5129 qm_sum 0.8674 | val MSE 98.7304 MAE 5.6781 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.8674
+  aux eval full corpus | aryl_halide desc MSE 0.8484
+joint epoch [38] | train MSE 77.5419 MAE 6.4993 qm_sum 0.8742 | val MSE 94.6365 MAE 5.5909 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.8742
+  aux eval full corpus | aryl_halide desc MSE 0.8418
+joint epoch [39] | train MSE 77.5674 MAE 6.4948 qm_sum 0.8635 | val MSE 99.1707 MAE 5.7165 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.8635
+  aux eval full corpus | aryl_halide desc MSE 0.8402
+joint epoch [40] | train MSE 73.0439 MAE 6.2771 qm_sum 0.8608 | val MSE 91.1516 MAE 5.4296 | 3.1s  <- best
+  aux train batches | aryl_halide desc MSE 0.8608
+  aux eval full corpus | aryl_halide desc MSE 0.8294
+joint epoch [41] | train MSE 75.1499 MAE 6.4493 qm_sum 0.8767 | val MSE 87.2478 MAE 5.6711 | 3.1s  <- best
+  aux train batches | aryl_halide desc MSE 0.8767
+  aux eval full corpus | aryl_halide desc MSE 0.8223
+joint epoch [42] | train MSE 76.4589 MAE 6.4280 qm_sum 0.8493 | val MSE 93.3552 MAE 5.4474 | 3.2s
+  aux train batches | aryl_halide desc MSE 0.8493
+  aux eval full corpus | aryl_halide desc MSE 0.8160
+joint epoch [43] | train MSE 74.0163 MAE 6.2950 qm_sum 0.8312 | val MSE 89.2459 MAE 5.6315 | 3.1s
+  aux train batches | aryl_halide desc MSE 0.8312
+  aux eval full corpus | aryl_halide desc MSE 0.8114
+joint epoch [44] | train MSE 73.5250 MAE 6.3424 qm_sum 0.8328 | val MSE 98.2612 MAE 6.0563 | 3.2s
+  aux train batches | aryl_halide desc MSE 0.8328
+  aux eval full corpus | aryl_halide desc MSE 0.8017
+joint epoch [45] | train MSE 72.4419 MAE 6.2687 qm_sum 0.8410 | val MSE 89.6339 MAE 5.6276 | 3.3s
+  aux train batches | aryl_halide desc MSE 0.8410
+  aux eval full corpus | aryl_halide desc MSE 0.8001
+joint epoch [46] | train MSE 71.3841 MAE 6.2040 qm_sum 0.8180 | val MSE 90.8858 MAE 5.7374 | 3.2s
+  aux train batches | aryl_halide desc MSE 0.8180
+  aux eval full corpus | aryl_halide desc MSE 0.7864
+joint epoch [47] | train MSE 70.6397 MAE 6.1709 qm_sum 0.8212 | val MSE 86.8742 MAE 5.3942 | 3.1s  <- best
+  aux train batches | aryl_halide desc MSE 0.8212
+  aux eval full corpus | aryl_halide desc MSE 0.7796
+joint epoch [48] | train MSE 71.0047 MAE 6.2084 qm_sum 0.8026 | val MSE 91.3942 MAE 5.5395 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.8026
+  aux eval full corpus | aryl_halide desc MSE 0.7725
+joint epoch [49] | train MSE 66.9049 MAE 6.0097 qm_sum 0.8070 | val MSE 81.9478 MAE 5.5693 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.8070
+  aux eval full corpus | aryl_halide desc MSE 0.7713
+joint epoch [50] | train MSE 68.7006 MAE 6.1072 qm_sum 0.7912 | val MSE 79.7351 MAE 5.2697 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.7912
+  aux eval full corpus | aryl_halide desc MSE 0.7595
+joint epoch [51] | train MSE 69.7969 MAE 6.1531 qm_sum 0.7814 | val MSE 86.7950 MAE 5.5060 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.7814
+  aux eval full corpus | aryl_halide desc MSE 0.7728
+joint epoch [52] | train MSE 68.2400 MAE 6.0178 qm_sum 0.7913 | val MSE 80.4364 MAE 5.0892 | 3.2s
+  aux train batches | aryl_halide desc MSE 0.7913
+  aux eval full corpus | aryl_halide desc MSE 0.7484
+joint epoch [53] | train MSE 65.6845 MAE 5.9589 qm_sum 0.7679 | val MSE 86.7648 MAE 5.5760 | 3.6s
+  aux train batches | aryl_halide desc MSE 0.7679
+  aux eval full corpus | aryl_halide desc MSE 0.7369
+joint epoch [54] | train MSE 69.5471 MAE 6.1129 qm_sum 0.7629 | val MSE 76.4615 MAE 5.1466 | 3.3s  <- best
+  aux train batches | aryl_halide desc MSE 0.7629
+  aux eval full corpus | aryl_halide desc MSE 0.7325
+joint epoch [55] | train MSE 65.4247 MAE 5.9474 qm_sum 0.7773 | val MSE 84.8806 MAE 5.3507 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7773
+  aux eval full corpus | aryl_halide desc MSE 0.7259
+joint epoch [56] | train MSE 65.5713 MAE 5.9803 qm_sum 0.7647 | val MSE 78.8282 MAE 5.2450 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7647
+  aux eval full corpus | aryl_halide desc MSE 0.7275
+joint epoch [57] | train MSE 63.8651 MAE 5.9155 qm_sum 0.7622 | val MSE 74.6004 MAE 5.0824 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.7622
+  aux eval full corpus | aryl_halide desc MSE 0.7183
+joint epoch [58] | train MSE 61.8651 MAE 5.8110 qm_sum 0.7488 | val MSE 79.2854 MAE 5.1484 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7488
+  aux eval full corpus | aryl_halide desc MSE 0.7043
+joint epoch [59] | train MSE 62.8374 MAE 5.8566 qm_sum 0.7724 | val MSE 78.3293 MAE 5.4029 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.7724
+  aux eval full corpus | aryl_halide desc MSE 0.7073
+joint epoch [60] | train MSE 61.8928 MAE 5.8201 qm_sum 0.7269 | val MSE 78.2456 MAE 5.0971 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7269
+  aux eval full corpus | aryl_halide desc MSE 0.6926
+joint epoch [61] | train MSE 62.5934 MAE 5.8692 qm_sum 0.7250 | val MSE 78.8677 MAE 5.1462 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7250
+  aux eval full corpus | aryl_halide desc MSE 0.6893
+joint epoch [62] | train MSE 63.8453 MAE 5.8823 qm_sum 0.7238 | val MSE 75.8260 MAE 5.1121 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7238
+  aux eval full corpus | aryl_halide desc MSE 0.6832
+joint epoch [63] | train MSE 62.9682 MAE 5.8314 qm_sum 0.7231 | val MSE 74.5765 MAE 5.2102 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.7231
+  aux eval full corpus | aryl_halide desc MSE 0.6760
+joint epoch [64] | train MSE 63.3149 MAE 5.8773 qm_sum 0.7118 | val MSE 75.6845 MAE 5.0862 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7118
+  aux eval full corpus | aryl_halide desc MSE 0.6725
+joint epoch [65] | train MSE 60.1037 MAE 5.7354 qm_sum 0.7151 | val MSE 70.5913 MAE 4.9902 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.7151
+  aux eval full corpus | aryl_halide desc MSE 0.6655
+joint epoch [66] | train MSE 63.8929 MAE 5.8996 qm_sum 0.7101 | val MSE 73.8769 MAE 5.0708 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7101
+  aux eval full corpus | aryl_halide desc MSE 0.6549
+joint epoch [67] | train MSE 57.6077 MAE 5.5739 qm_sum 0.6955 | val MSE 71.1369 MAE 4.8798 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.6955
+  aux eval full corpus | aryl_halide desc MSE 0.6535
+joint epoch [68] | train MSE 60.1095 MAE 5.7030 qm_sum 0.6819 | val MSE 72.0579 MAE 5.0901 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.6819
+  aux eval full corpus | aryl_halide desc MSE 0.6467
+joint epoch [69] | train MSE 59.1576 MAE 5.6655 qm_sum 0.6853 | val MSE 73.6555 MAE 5.1873 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.6853
+  aux eval full corpus | aryl_halide desc MSE 0.6361
+joint epoch [70] | train MSE 58.9182 MAE 5.6375 qm_sum 0.6822 | val MSE 70.3200 MAE 4.9275 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.6822
+  aux eval full corpus | aryl_halide desc MSE 0.6318
+joint epoch [71] | train MSE 61.4412 MAE 5.7579 qm_sum 0.6730 | val MSE 68.4482 MAE 5.0578 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.6730
+  aux eval full corpus | aryl_halide desc MSE 0.6283
+joint epoch [72] | train MSE 56.7396 MAE 5.5743 qm_sum 0.6505 | val MSE 66.7367 MAE 4.8988 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.6505
+  aux eval full corpus | aryl_halide desc MSE 0.6214
+joint epoch [73] | train MSE 57.5397 MAE 5.5659 qm_sum 0.6709 | val MSE 72.7803 MAE 5.3268 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.6709
+  aux eval full corpus | aryl_halide desc MSE 0.6132
+joint epoch [74] | train MSE 56.7222 MAE 5.5711 qm_sum 0.6696 | val MSE 69.4232 MAE 5.0137 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.6696
+  aux eval full corpus | aryl_halide desc MSE 0.6105
+joint epoch [75] | train MSE 57.2419 MAE 5.6221 qm_sum 0.6577 | val MSE 70.5439 MAE 5.0881 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.6577
+  aux eval full corpus | aryl_halide desc MSE 0.6089
+joint epoch [76] | train MSE 56.8581 MAE 5.6559 qm_sum 0.6520 | val MSE 72.1027 MAE 4.9810 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.6520
+  aux eval full corpus | aryl_halide desc MSE 0.6119
+joint epoch [77] | train MSE 58.1262 MAE 5.5853 qm_sum 0.6460 | val MSE 66.3886 MAE 4.9219 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.6460
+  aux eval full corpus | aryl_halide desc MSE 0.5917
+joint epoch [78] | train MSE 55.5256 MAE 5.5527 qm_sum 0.6255 | val MSE 66.7108 MAE 4.9912 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.6255
+  aux eval full corpus | aryl_halide desc MSE 0.5862
+joint epoch [79] | train MSE 56.1780 MAE 5.5485 qm_sum 0.6512 | val MSE 70.5560 MAE 4.9502 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.6512
+  aux eval full corpus | aryl_halide desc MSE 0.5875
+joint epoch [80] | train MSE 55.2974 MAE 5.4943 qm_sum 0.6373 | val MSE 64.9046 MAE 5.2899 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.6373
+  aux eval full corpus | aryl_halide desc MSE 0.5772
+joint epoch [81] | train MSE 54.7594 MAE 5.4209 qm_sum 0.6217 | val MSE 65.7062 MAE 4.8815 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.6217
+  aux eval full corpus | aryl_halide desc MSE 0.5767
+joint epoch [82] | train MSE 54.5914 MAE 5.4959 qm_sum 0.6257 | val MSE 61.5555 MAE 4.7361 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.6257
+  aux eval full corpus | aryl_halide desc MSE 0.5651
+joint epoch [83] | train MSE 55.3177 MAE 5.4998 qm_sum 0.6168 | val MSE 61.2967 MAE 4.7592 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.6168
+  aux eval full corpus | aryl_halide desc MSE 0.5607
+joint epoch [84] | train MSE 54.9031 MAE 5.4994 qm_sum 0.6226 | val MSE 63.2298 MAE 5.0212 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.6226
+  aux eval full corpus | aryl_halide desc MSE 0.5534
+joint epoch [85] | train MSE 55.4422 MAE 5.4874 qm_sum 0.6161 | val MSE 59.9153 MAE 4.8428 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.6161
+  aux eval full corpus | aryl_halide desc MSE 0.5756
+joint epoch [86] | train MSE 54.0636 MAE 5.4763 qm_sum 0.6067 | val MSE 63.8512 MAE 4.9435 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.6067
+  aux eval full corpus | aryl_halide desc MSE 0.5469
+joint epoch [87] | train MSE 53.9792 MAE 5.4382 qm_sum 0.5928 | val MSE 62.4586 MAE 4.8565 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.5928
+  aux eval full corpus | aryl_halide desc MSE 0.5407
+joint epoch [88] | train MSE 53.3529 MAE 5.3692 qm_sum 0.5993 | val MSE 58.5262 MAE 4.7489 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.5993
+  aux eval full corpus | aryl_halide desc MSE 0.5371
+joint epoch [89] | train MSE 51.3401 MAE 5.2487 qm_sum 0.5840 | val MSE 57.8079 MAE 4.7190 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.5840
+  aux eval full corpus | aryl_halide desc MSE 0.5334
+joint epoch [90] | train MSE 52.4829 MAE 5.3649 qm_sum 0.5772 | val MSE 60.6991 MAE 4.8637 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.5772
+  aux eval full corpus | aryl_halide desc MSE 0.5371
+joint epoch [91] | train MSE 52.5502 MAE 5.3713 qm_sum 0.5702 | val MSE 62.9068 MAE 4.8001 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.5702
+  aux eval full corpus | aryl_halide desc MSE 0.5535
+joint epoch [92] | train MSE 52.1642 MAE 5.3537 qm_sum 0.5738 | val MSE 59.6390 MAE 4.8538 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.5738
+  aux eval full corpus | aryl_halide desc MSE 0.5297
+joint epoch [93] | train MSE 51.3758 MAE 5.3292 qm_sum 0.5690 | val MSE 63.2877 MAE 4.8875 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.5690
+  aux eval full corpus | aryl_halide desc MSE 0.5205
+joint epoch [94] | train MSE 53.0739 MAE 5.4148 qm_sum 0.5646 | val MSE 57.9467 MAE 4.7514 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.5646
+  aux eval full corpus | aryl_halide desc MSE 0.5192
+joint epoch [95] | train MSE 50.9328 MAE 5.2997 qm_sum 0.5756 | val MSE 57.7719 MAE 4.7612 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 0.5756
+  aux eval full corpus | aryl_halide desc MSE 0.5074
+joint epoch [96] | train MSE 50.7801 MAE 5.2764 qm_sum 0.5515 | val MSE 62.0005 MAE 4.8861 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.5515
+  aux eval full corpus | aryl_halide desc MSE 0.5012
+joint epoch [97] | train MSE 51.5896 MAE 5.3056 qm_sum 0.5488 | val MSE 59.3303 MAE 4.8006 | 3.1s
+  aux train batches | aryl_halide desc MSE 0.5488
+  aux eval full corpus | aryl_halide desc MSE 0.5031
+joint epoch [98] | train MSE 49.4244 MAE 5.2230 qm_sum 0.5514 | val MSE 58.1392 MAE 4.7106 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.5514
+  aux eval full corpus | aryl_halide desc MSE 0.5243
+joint epoch [99] | train MSE 49.3405 MAE 5.1936 qm_sum 0.5424 | val MSE 53.9241 MAE 4.6294 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.5424
+  aux eval full corpus | aryl_halide desc MSE 0.4964
+joint epoch [100] | train MSE 50.2343 MAE 5.2347 qm_sum 0.5398 | val MSE 60.0260 MAE 4.9379 | 3.1s
+  aux train batches | aryl_halide desc MSE 0.5398
+  aux eval full corpus | aryl_halide desc MSE 0.5025
+best val MSE: 53.9241
+using in-memory best weights
+test  R2 -0.0456 | RMSE 29.7095 | MAE 23.8474
+held-out aryl halide: 3Py_Br
+===== split ArylHalide_3Py_Br | lambda_qm 0.01 | seed 46 =====
+source train: <REPO_ROOT>/data/splits/ArylHalide_3Py_Br/seed46/train.csv
+source validation: <REPO_ROOT>/data/splits/ArylHalide_3Py_Br/seed46/validation.csv
+source test: <REPO_ROOT>/data/splits/ArylHalide_3Py_Br/seed46/test.csv
+seed 46 | train size: 3622 | val size: 402 | test size: 288
+shuffled descriptor targets | aryl_halide: 747 rows permuted (745 moved) | descriptor columns, z-score statistics and initial loss scale unchanged
+QM aryl_halide: 747 aryl halides | 16 descriptors | batch 7
+concerted training: all 3622 train rows; validation (402 rows) for checkpoint selection
+trainable params: 608,657 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 630.8342 MAE 20.5109 qm_sum 1.0038 | val MSE 226.9328 MAE 12.2905 | 3.1s  <- best
+  aux train batches | aryl_halide desc MSE 1.0038
+  aux eval full corpus | aryl_halide desc MSE 1.0240
+joint epoch [2] | train MSE 220.9184 MAE 11.5671 qm_sum 1.0369 | val MSE 119.8482 MAE 8.1791 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 1.0369
+  aux eval full corpus | aryl_halide desc MSE 1.0076
+joint epoch [3] | train MSE 180.6457 MAE 10.2000 qm_sum 1.0252 | val MSE 105.9812 MAE 7.7463 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 1.0252
+  aux eval full corpus | aryl_halide desc MSE 1.0004
+joint epoch [4] | train MSE 163.5711 MAE 9.6801 qm_sum 1.0047 | val MSE 119.5226 MAE 8.5626 | 3.1s
+  aux train batches | aryl_halide desc MSE 1.0047
+  aux eval full corpus | aryl_halide desc MSE 0.9962
+joint epoch [5] | train MSE 155.8503 MAE 9.4331 qm_sum 0.9996 | val MSE 102.9011 MAE 7.9296 | 3.1s  <- best
+  aux train batches | aryl_halide desc MSE 0.9996
+  aux eval full corpus | aryl_halide desc MSE 0.9932
+joint epoch [6] | train MSE 141.5023 MAE 8.9180 qm_sum 1.0050 | val MSE 104.1288 MAE 7.9558 | 3.1s
+  aux train batches | aryl_halide desc MSE 1.0050
+  aux eval full corpus | aryl_halide desc MSE 0.9903
+joint epoch [7] | train MSE 145.1963 MAE 9.0312 qm_sum 1.0012 | val MSE 93.7795 MAE 7.5799 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 1.0012
+  aux eval full corpus | aryl_halide desc MSE 0.9873
+joint epoch [8] | train MSE 136.3379 MAE 8.8241 qm_sum 1.0064 | val MSE 92.6164 MAE 7.5972 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 1.0064
+  aux eval full corpus | aryl_halide desc MSE 0.9843
+joint epoch [9] | train MSE 130.9387 MAE 8.6338 qm_sum 0.9898 | val MSE 89.9814 MAE 7.5374 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.9898
+  aux eval full corpus | aryl_halide desc MSE 0.9807
+joint epoch [10] | train MSE 127.8014 MAE 8.5423 qm_sum 0.9889 | val MSE 88.1819 MAE 7.4201 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9889
+  aux eval full corpus | aryl_halide desc MSE 0.9770
+joint epoch [11] | train MSE 125.1538 MAE 8.4113 qm_sum 0.9764 | val MSE 78.0397 MAE 6.8744 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.9764
+  aux eval full corpus | aryl_halide desc MSE 0.9726
+joint epoch [12] | train MSE 123.6101 MAE 8.3033 qm_sum 0.9709 | val MSE 79.4423 MAE 6.7951 | 3.1s
+  aux train batches | aryl_halide desc MSE 0.9709
+  aux eval full corpus | aryl_halide desc MSE 0.9688
+joint epoch [13] | train MSE 120.3829 MAE 8.2262 qm_sum 0.9729 | val MSE 82.2632 MAE 6.9540 | 3.2s
+  aux train batches | aryl_halide desc MSE 0.9729
+  aux eval full corpus | aryl_halide desc MSE 0.9648
+joint epoch [14] | train MSE 120.4428 MAE 8.1276 qm_sum 0.9782 | val MSE 72.0102 MAE 6.4887 | 3.3s  <- best
+  aux train batches | aryl_halide desc MSE 0.9782
+  aux eval full corpus | aryl_halide desc MSE 0.9599
+joint epoch [15] | train MSE 111.9147 MAE 7.8268 qm_sum 0.9622 | val MSE 72.4349 MAE 6.4981 | 3.3s
+  aux train batches | aryl_halide desc MSE 0.9622
+  aux eval full corpus | aryl_halide desc MSE 0.9558
+joint epoch [16] | train MSE 112.5846 MAE 7.8278 qm_sum 0.9650 | val MSE 71.7264 MAE 6.6160 | 3.3s  <- best
+  aux train batches | aryl_halide desc MSE 0.9650
+  aux eval full corpus | aryl_halide desc MSE 0.9516
+joint epoch [17] | train MSE 108.4287 MAE 7.7389 qm_sum 0.9567 | val MSE 72.5762 MAE 6.5467 | 3.7s
+  aux train batches | aryl_halide desc MSE 0.9567
+  aux eval full corpus | aryl_halide desc MSE 0.9473
+joint epoch [18] | train MSE 102.3933 MAE 7.4434 qm_sum 0.9425 | val MSE 67.7028 MAE 6.3582 | 3.3s  <- best
+  aux train batches | aryl_halide desc MSE 0.9425
+  aux eval full corpus | aryl_halide desc MSE 0.9426
+joint epoch [19] | train MSE 106.7329 MAE 7.5453 qm_sum 0.9511 | val MSE 75.6515 MAE 6.5914 | 3.4s
+  aux train batches | aryl_halide desc MSE 0.9511
+  aux eval full corpus | aryl_halide desc MSE 0.9376
+joint epoch [20] | train MSE 103.4283 MAE 7.5100 qm_sum 0.9569 | val MSE 65.9453 MAE 6.2330 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9569
+  aux eval full corpus | aryl_halide desc MSE 0.9329
+joint epoch [21] | train MSE 100.4605 MAE 7.3824 qm_sum 0.9362 | val MSE 71.0184 MAE 6.4004 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.9362
+  aux eval full corpus | aryl_halide desc MSE 0.9266
+joint epoch [22] | train MSE 95.6143 MAE 7.1369 qm_sum 0.9276 | val MSE 72.3175 MAE 6.6018 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.9276
+  aux eval full corpus | aryl_halide desc MSE 0.9217
+joint epoch [23] | train MSE 97.3761 MAE 7.2111 qm_sum 0.9458 | val MSE 64.6278 MAE 6.1025 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9458
+  aux eval full corpus | aryl_halide desc MSE 0.9160
+joint epoch [24] | train MSE 96.6101 MAE 7.2068 qm_sum 0.9208 | val MSE 64.0691 MAE 6.0996 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9208
+  aux eval full corpus | aryl_halide desc MSE 0.9125
+joint epoch [25] | train MSE 95.3843 MAE 7.1479 qm_sum 0.9239 | val MSE 69.5455 MAE 6.1083 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.9239
+  aux eval full corpus | aryl_halide desc MSE 0.9058
+joint epoch [26] | train MSE 93.3295 MAE 7.1395 qm_sum 0.9169 | val MSE 69.2615 MAE 6.3338 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.9169
+  aux eval full corpus | aryl_halide desc MSE 0.8991
+joint epoch [27] | train MSE 92.8914 MAE 6.9991 qm_sum 0.9084 | val MSE 63.4043 MAE 5.9088 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9084
+  aux eval full corpus | aryl_halide desc MSE 0.8923
+joint epoch [28] | train MSE 89.3256 MAE 6.9671 qm_sum 0.9088 | val MSE 58.9176 MAE 5.7412 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9088
+  aux eval full corpus | aryl_halide desc MSE 0.8858
+joint epoch [29] | train MSE 88.8375 MAE 6.8712 qm_sum 0.9030 | val MSE 57.3821 MAE 5.6950 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.9030
+  aux eval full corpus | aryl_halide desc MSE 0.8872
+joint epoch [30] | train MSE 87.8262 MAE 6.8751 qm_sum 0.8845 | val MSE 60.6966 MAE 5.6555 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.8845
+  aux eval full corpus | aryl_halide desc MSE 0.8738
+joint epoch [31] | train MSE 87.1180 MAE 6.8519 qm_sum 0.9017 | val MSE 55.8401 MAE 5.5332 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9017
+  aux eval full corpus | aryl_halide desc MSE 0.8716
+joint epoch [32] | train MSE 84.7280 MAE 6.7664 qm_sum 0.8671 | val MSE 57.7451 MAE 5.6511 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.8671
+  aux eval full corpus | aryl_halide desc MSE 0.8638
+joint epoch [33] | train MSE 87.1957 MAE 6.8050 qm_sum 0.8758 | val MSE 56.8712 MAE 5.5462 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.8758
+  aux eval full corpus | aryl_halide desc MSE 0.8551
+joint epoch [34] | train MSE 82.5010 MAE 6.6021 qm_sum 0.8790 | val MSE 55.9051 MAE 5.5866 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.8790
+  aux eval full corpus | aryl_halide desc MSE 0.8528
+joint epoch [35] | train MSE 83.2156 MAE 6.6828 qm_sum 0.8675 | val MSE 57.4859 MAE 5.7331 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.8675
+  aux eval full corpus | aryl_halide desc MSE 0.8425
+joint epoch [36] | train MSE 81.3264 MAE 6.6063 qm_sum 0.8668 | val MSE 58.8324 MAE 5.6696 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.8668
+  aux eval full corpus | aryl_halide desc MSE 0.8393
+joint epoch [37] | train MSE 80.4300 MAE 6.5169 qm_sum 0.8528 | val MSE 53.1609 MAE 5.2896 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.8528
+  aux eval full corpus | aryl_halide desc MSE 0.8312
+joint epoch [38] | train MSE 78.9382 MAE 6.5194 qm_sum 0.8567 | val MSE 58.0237 MAE 5.4706 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.8567
+  aux eval full corpus | aryl_halide desc MSE 0.8325
+joint epoch [39] | train MSE 78.9886 MAE 6.4128 qm_sum 0.8510 | val MSE 55.8698 MAE 5.3171 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.8510
+  aux eval full corpus | aryl_halide desc MSE 0.8142
+joint epoch [40] | train MSE 79.6524 MAE 6.5274 qm_sum 0.8307 | val MSE 54.6842 MAE 5.3580 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.8307
+  aux eval full corpus | aryl_halide desc MSE 0.8091
+joint epoch [41] | train MSE 76.5526 MAE 6.4797 qm_sum 0.8272 | val MSE 53.2051 MAE 5.3466 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.8272
+  aux eval full corpus | aryl_halide desc MSE 0.8018
+joint epoch [42] | train MSE 75.2655 MAE 6.4193 qm_sum 0.8178 | val MSE 55.4225 MAE 5.4895 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.8178
+  aux eval full corpus | aryl_halide desc MSE 0.7966
+joint epoch [43] | train MSE 76.2741 MAE 6.5237 qm_sum 0.8121 | val MSE 54.1933 MAE 5.2834 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.8121
+  aux eval full corpus | aryl_halide desc MSE 0.7973
+joint epoch [44] | train MSE 74.5525 MAE 6.3660 qm_sum 0.8278 | val MSE 58.5524 MAE 5.5967 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.8278
+  aux eval full corpus | aryl_halide desc MSE 0.7811
+joint epoch [45] | train MSE 76.3486 MAE 6.4124 qm_sum 0.8104 | val MSE 49.3905 MAE 5.0785 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.8104
+  aux eval full corpus | aryl_halide desc MSE 0.7792
+joint epoch [46] | train MSE 71.9988 MAE 6.3014 qm_sum 0.8096 | val MSE 48.2540 MAE 4.8945 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.8096
+  aux eval full corpus | aryl_halide desc MSE 0.7677
+joint epoch [47] | train MSE 72.7776 MAE 6.2553 qm_sum 0.7874 | val MSE 51.5911 MAE 5.3327 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.7874
+  aux eval full corpus | aryl_halide desc MSE 0.7621
+joint epoch [48] | train MSE 70.9597 MAE 6.1574 qm_sum 0.7875 | val MSE 48.7754 MAE 4.9042 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7875
+  aux eval full corpus | aryl_halide desc MSE 0.7569
+joint epoch [49] | train MSE 69.6231 MAE 6.2098 qm_sum 0.7778 | val MSE 50.9427 MAE 5.2544 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7778
+  aux eval full corpus | aryl_halide desc MSE 0.7467
+joint epoch [50] | train MSE 66.5141 MAE 5.9392 qm_sum 0.7866 | val MSE 49.0585 MAE 5.3086 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7866
+  aux eval full corpus | aryl_halide desc MSE 0.7411
+joint epoch [51] | train MSE 67.2602 MAE 6.1113 qm_sum 0.7846 | val MSE 46.8095 MAE 4.8546 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.7846
+  aux eval full corpus | aryl_halide desc MSE 0.7365
+joint epoch [52] | train MSE 67.1822 MAE 6.0794 qm_sum 0.7762 | val MSE 54.1197 MAE 5.4561 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.7762
+  aux eval full corpus | aryl_halide desc MSE 0.7426
+joint epoch [53] | train MSE 68.6237 MAE 6.1351 qm_sum 0.7629 | val MSE 51.9775 MAE 5.3643 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.7629
+  aux eval full corpus | aryl_halide desc MSE 0.7308
+joint epoch [54] | train MSE 68.5210 MAE 6.0952 qm_sum 0.7621 | val MSE 48.5227 MAE 5.0146 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7621
+  aux eval full corpus | aryl_halide desc MSE 0.7124
+joint epoch [55] | train MSE 67.1547 MAE 6.0725 qm_sum 0.7503 | val MSE 45.7458 MAE 4.8563 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 0.7503
+  aux eval full corpus | aryl_halide desc MSE 0.7092
+joint epoch [56] | train MSE 68.0523 MAE 6.1568 qm_sum 0.7591 | val MSE 48.3697 MAE 5.0434 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.7591
+  aux eval full corpus | aryl_halide desc MSE 0.7017
+joint epoch [57] | train MSE 65.8703 MAE 5.9358 qm_sum 0.7424 | val MSE 52.6031 MAE 5.4733 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.7424
+  aux eval full corpus | aryl_halide desc MSE 0.6933
+joint epoch [58] | train MSE 66.6290 MAE 6.0413 qm_sum 0.7414 | val MSE 45.3969 MAE 4.8307 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.7414
+  aux eval full corpus | aryl_halide desc MSE 0.6893
+joint epoch [59] | train MSE 63.5078 MAE 5.9253 qm_sum 0.7423 | val MSE 47.2977 MAE 4.9929 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7423
+  aux eval full corpus | aryl_halide desc MSE 0.6935
+joint epoch [60] | train MSE 68.7341 MAE 6.0701 qm_sum 0.7155 | val MSE 47.8697 MAE 4.9385 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7155
+  aux eval full corpus | aryl_halide desc MSE 0.6757
+joint epoch [61] | train MSE 61.8028 MAE 5.8643 qm_sum 0.7113 | val MSE 50.5818 MAE 5.2262 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7113
+  aux eval full corpus | aryl_halide desc MSE 0.6692
+joint epoch [62] | train MSE 61.8074 MAE 5.8074 qm_sum 0.7171 | val MSE 52.3206 MAE 5.0718 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7171
+  aux eval full corpus | aryl_halide desc MSE 0.6754
+joint epoch [63] | train MSE 63.7261 MAE 5.9036 qm_sum 0.7046 | val MSE 48.2900 MAE 4.9698 | 2.6s
+  aux train batches | aryl_halide desc MSE 0.7046
+  aux eval full corpus | aryl_halide desc MSE 0.6576
+joint epoch [64] | train MSE 63.5477 MAE 5.8432 qm_sum 0.6974 | val MSE 44.0257 MAE 4.6773 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.6974
+  aux eval full corpus | aryl_halide desc MSE 0.6487
+joint epoch [65] | train MSE 62.2103 MAE 5.8740 qm_sum 0.6957 | val MSE 46.6929 MAE 4.8455 | 2.6s
+  aux train batches | aryl_halide desc MSE 0.6957
+  aux eval full corpus | aryl_halide desc MSE 0.6641
+joint epoch [66] | train MSE 61.1213 MAE 5.8777 qm_sum 0.6976 | val MSE 44.2899 MAE 4.8439 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6976
+  aux eval full corpus | aryl_halide desc MSE 0.6384
+joint epoch [67] | train MSE 61.3511 MAE 5.8501 qm_sum 0.6790 | val MSE 43.8163 MAE 4.7809 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.6790
+  aux eval full corpus | aryl_halide desc MSE 0.6473
+joint epoch [68] | train MSE 60.9394 MAE 5.8320 qm_sum 0.6715 | val MSE 44.0209 MAE 4.8128 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6715
+  aux eval full corpus | aryl_halide desc MSE 0.6271
+joint epoch [69] | train MSE 59.0261 MAE 5.7237 qm_sum 0.6657 | val MSE 48.8645 MAE 5.1983 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6657
+  aux eval full corpus | aryl_halide desc MSE 0.6256
+joint epoch [70] | train MSE 59.6124 MAE 5.7470 qm_sum 0.6648 | val MSE 44.6605 MAE 4.7126 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6648
+  aux eval full corpus | aryl_halide desc MSE 0.6225
+joint epoch [71] | train MSE 59.3827 MAE 5.6869 qm_sum 0.6578 | val MSE 41.8617 MAE 4.7484 | 2.6s  <- best
+  aux train batches | aryl_halide desc MSE 0.6578
+  aux eval full corpus | aryl_halide desc MSE 0.6163
+joint epoch [72] | train MSE 59.2559 MAE 5.7411 qm_sum 0.6611 | val MSE 44.2064 MAE 4.9660 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6611
+  aux eval full corpus | aryl_halide desc MSE 0.6048
+joint epoch [73] | train MSE 58.6115 MAE 5.6844 qm_sum 0.6526 | val MSE 48.1519 MAE 5.0687 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6526
+  aux eval full corpus | aryl_halide desc MSE 0.6004
+joint epoch [74] | train MSE 58.1055 MAE 5.5867 qm_sum 0.6462 | val MSE 43.7815 MAE 4.8402 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6462
+  aux eval full corpus | aryl_halide desc MSE 0.6052
+joint epoch [75] | train MSE 56.6818 MAE 5.6591 qm_sum 0.6362 | val MSE 44.1991 MAE 4.8393 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6362
+  aux eval full corpus | aryl_halide desc MSE 0.5906
+joint epoch [76] | train MSE 56.7517 MAE 5.6054 qm_sum 0.6299 | val MSE 42.6480 MAE 4.8653 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6299
+  aux eval full corpus | aryl_halide desc MSE 0.5825
+joint epoch [77] | train MSE 52.5990 MAE 5.4434 qm_sum 0.6171 | val MSE 43.6922 MAE 4.7995 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6171
+  aux eval full corpus | aryl_halide desc MSE 0.5749
+joint epoch [78] | train MSE 55.4179 MAE 5.5435 qm_sum 0.6256 | val MSE 44.8646 MAE 4.8734 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6256
+  aux eval full corpus | aryl_halide desc MSE 0.5729
+joint epoch [79] | train MSE 54.2157 MAE 5.4854 qm_sum 0.6365 | val MSE 43.5104 MAE 4.8112 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6365
+  aux eval full corpus | aryl_halide desc MSE 0.5673
+joint epoch [80] | train MSE 55.5748 MAE 5.4428 qm_sum 0.6067 | val MSE 43.2774 MAE 4.7700 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6067
+  aux eval full corpus | aryl_halide desc MSE 0.5651
+joint epoch [81] | train MSE 54.1299 MAE 5.4921 qm_sum 0.6190 | val MSE 46.5190 MAE 5.0578 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6190
+  aux eval full corpus | aryl_halide desc MSE 0.5613
+joint epoch [82] | train MSE 55.2521 MAE 5.5455 qm_sum 0.6011 | val MSE 43.8802 MAE 4.8088 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6011
+  aux eval full corpus | aryl_halide desc MSE 0.5512
+joint epoch [83] | train MSE 49.8797 MAE 5.3559 qm_sum 0.6039 | val MSE 46.0278 MAE 4.9272 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6039
+  aux eval full corpus | aryl_halide desc MSE 0.5535
+joint epoch [84] | train MSE 51.4120 MAE 5.3565 qm_sum 0.5924 | val MSE 42.1037 MAE 4.7094 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.5924
+  aux eval full corpus | aryl_halide desc MSE 0.5533
+joint epoch [85] | train MSE 53.0835 MAE 5.4740 qm_sum 0.5827 | val MSE 41.7307 MAE 4.7330 | 2.6s  <- best
+  aux train batches | aryl_halide desc MSE 0.5827
+  aux eval full corpus | aryl_halide desc MSE 0.5434
+joint epoch [86] | train MSE 52.9505 MAE 5.4647 qm_sum 0.5815 | val MSE 40.2930 MAE 4.7119 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.5815
+  aux eval full corpus | aryl_halide desc MSE 0.5459
+joint epoch [87] | train MSE 51.4938 MAE 5.4041 qm_sum 0.5668 | val MSE 40.1247 MAE 4.6295 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.5668
+  aux eval full corpus | aryl_halide desc MSE 0.5343
+joint epoch [88] | train MSE 51.0364 MAE 5.3433 qm_sum 0.5847 | val MSE 40.4616 MAE 4.6056 | 2.6s
+  aux train batches | aryl_halide desc MSE 0.5847
+  aux eval full corpus | aryl_halide desc MSE 0.5270
+joint epoch [89] | train MSE 54.2184 MAE 5.5302 qm_sum 0.5878 | val MSE 39.7572 MAE 4.5440 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.5878
+  aux eval full corpus | aryl_halide desc MSE 0.5218
+joint epoch [90] | train MSE 50.4536 MAE 5.3502 qm_sum 0.5568 | val MSE 42.0824 MAE 4.8280 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.5568
+  aux eval full corpus | aryl_halide desc MSE 0.5245
+joint epoch [91] | train MSE 53.1556 MAE 5.3942 qm_sum 0.5897 | val MSE 41.9099 MAE 4.8272 | 2.6s
+  aux train batches | aryl_halide desc MSE 0.5897
+  aux eval full corpus | aryl_halide desc MSE 0.5164
+joint epoch [92] | train MSE 50.3692 MAE 5.3020 qm_sum 0.5719 | val MSE 37.6363 MAE 4.4592 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.5719
+  aux eval full corpus | aryl_halide desc MSE 0.5098
+joint epoch [93] | train MSE 49.9873 MAE 5.1865 qm_sum 0.5628 | val MSE 37.4539 MAE 4.4612 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.5628
+  aux eval full corpus | aryl_halide desc MSE 0.4986
+joint epoch [94] | train MSE 49.4519 MAE 5.2691 qm_sum 0.5394 | val MSE 38.3101 MAE 4.5437 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.5394
+  aux eval full corpus | aryl_halide desc MSE 0.4952
+joint epoch [95] | train MSE 50.1159 MAE 5.3051 qm_sum 0.5428 | val MSE 42.1914 MAE 4.8268 | 2.6s
+  aux train batches | aryl_halide desc MSE 0.5428
+  aux eval full corpus | aryl_halide desc MSE 0.4913
+joint epoch [96] | train MSE 47.2990 MAE 5.1371 qm_sum 0.5319 | val MSE 39.4702 MAE 4.4983 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.5319
+  aux eval full corpus | aryl_halide desc MSE 0.4931
+joint epoch [97] | train MSE 49.5791 MAE 5.2189 qm_sum 0.5310 | val MSE 37.8529 MAE 4.5099 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5310
+  aux eval full corpus | aryl_halide desc MSE 0.4804
+joint epoch [98] | train MSE 49.3722 MAE 5.3026 qm_sum 0.5378 | val MSE 35.7051 MAE 4.3166 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 0.5378
+  aux eval full corpus | aryl_halide desc MSE 0.4777
+joint epoch [99] | train MSE 51.0370 MAE 5.3011 qm_sum 0.5442 | val MSE 43.4825 MAE 4.8642 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5442
+  aux eval full corpus | aryl_halide desc MSE 0.4742
+joint epoch [100] | train MSE 48.9947 MAE 5.2129 qm_sum 0.5325 | val MSE 36.5922 MAE 4.4373 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5325
+  aux eval full corpus | aryl_halide desc MSE 0.4731
+best val MSE: 35.7051
+using in-memory best weights
+test  R2 -0.1610 | RMSE 31.3057 | MAE 25.4270
+held-out aryl halide: 3Py_Br
+===== split ArylHalide_3Py_Br | lambda_qm 0.01 | seed 47 =====
+source train: <REPO_ROOT>/data/splits/ArylHalide_3Py_Br/seed47/train.csv
+source validation: <REPO_ROOT>/data/splits/ArylHalide_3Py_Br/seed47/validation.csv
+source test: <REPO_ROOT>/data/splits/ArylHalide_3Py_Br/seed47/test.csv
+seed 47 | train size: 3622 | val size: 402 | test size: 288
+shuffled descriptor targets | aryl_halide: 747 rows permuted (746 moved) | descriptor columns, z-score statistics and initial loss scale unchanged
+QM aryl_halide: 747 aryl halides | 16 descriptors | batch 7
+concerted training: all 3622 train rows; validation (402 rows) for checkpoint selection
+trainable params: 608,657 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 676.4040 MAE 21.1363 qm_sum 1.0181 | val MSE 284.8057 MAE 14.0122 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 1.0181
+  aux eval full corpus | aryl_halide desc MSE 1.0232
+joint epoch [2] | train MSE 226.0483 MAE 11.6992 qm_sum 1.0190 | val MSE 181.9646 MAE 10.0578 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 1.0190
+  aux eval full corpus | aryl_halide desc MSE 1.0056
+joint epoch [3] | train MSE 185.2080 MAE 10.3732 qm_sum 1.0063 | val MSE 150.0491 MAE 8.9743 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 1.0063
+  aux eval full corpus | aryl_halide desc MSE 1.0007
+joint epoch [4] | train MSE 168.3383 MAE 9.8014 qm_sum 0.9932 | val MSE 148.9165 MAE 8.7946 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9932
+  aux eval full corpus | aryl_halide desc MSE 0.9974
+joint epoch [5] | train MSE 157.0374 MAE 9.4748 qm_sum 0.9803 | val MSE 161.6374 MAE 9.2088 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.9803
+  aux eval full corpus | aryl_halide desc MSE 0.9950
+joint epoch [6] | train MSE 145.8213 MAE 9.1573 qm_sum 0.9960 | val MSE 131.1104 MAE 8.3732 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9960
+  aux eval full corpus | aryl_halide desc MSE 0.9925
+joint epoch [7] | train MSE 142.6013 MAE 9.0094 qm_sum 0.9873 | val MSE 133.6506 MAE 8.3656 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.9873
+  aux eval full corpus | aryl_halide desc MSE 0.9903
+joint epoch [8] | train MSE 140.1255 MAE 8.8860 qm_sum 1.0090 | val MSE 121.9150 MAE 8.0590 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 1.0090
+  aux eval full corpus | aryl_halide desc MSE 0.9883
+joint epoch [9] | train MSE 132.1075 MAE 8.6758 qm_sum 1.0069 | val MSE 122.2860 MAE 8.1617 | 2.7s
+  aux train batches | aryl_halide desc MSE 1.0069
+  aux eval full corpus | aryl_halide desc MSE 0.9861
+joint epoch [10] | train MSE 126.5630 MAE 8.4970 qm_sum 0.9985 | val MSE 118.1999 MAE 7.8817 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9985
+  aux eval full corpus | aryl_halide desc MSE 0.9828
+joint epoch [11] | train MSE 122.9249 MAE 8.3994 qm_sum 0.9973 | val MSE 114.2183 MAE 7.8362 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9973
+  aux eval full corpus | aryl_halide desc MSE 0.9802
+joint epoch [12] | train MSE 121.8444 MAE 8.2686 qm_sum 0.9766 | val MSE 117.7439 MAE 8.0317 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.9766
+  aux eval full corpus | aryl_halide desc MSE 0.9764
+joint epoch [13] | train MSE 117.6301 MAE 8.1129 qm_sum 0.9779 | val MSE 105.9643 MAE 7.3643 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9779
+  aux eval full corpus | aryl_halide desc MSE 0.9728
+joint epoch [14] | train MSE 121.2029 MAE 8.2071 qm_sum 0.9605 | val MSE 107.7596 MAE 7.2989 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.9605
+  aux eval full corpus | aryl_halide desc MSE 0.9689
+joint epoch [15] | train MSE 110.1689 MAE 7.7434 qm_sum 0.9730 | val MSE 105.1558 MAE 7.3286 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9730
+  aux eval full corpus | aryl_halide desc MSE 0.9640
+joint epoch [16] | train MSE 108.9635 MAE 7.6322 qm_sum 0.9698 | val MSE 106.6987 MAE 7.4436 | 2.6s
+  aux train batches | aryl_halide desc MSE 0.9698
+  aux eval full corpus | aryl_halide desc MSE 0.9585
+joint epoch [17] | train MSE 109.8545 MAE 7.7130 qm_sum 0.9595 | val MSE 100.4565 MAE 7.0655 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9595
+  aux eval full corpus | aryl_halide desc MSE 0.9536
+joint epoch [18] | train MSE 104.9241 MAE 7.5874 qm_sum 0.9667 | val MSE 102.1581 MAE 7.1365 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.9667
+  aux eval full corpus | aryl_halide desc MSE 0.9466
+joint epoch [19] | train MSE 99.0003 MAE 7.3229 qm_sum 0.9474 | val MSE 100.3191 MAE 7.0501 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9474
+  aux eval full corpus | aryl_halide desc MSE 0.9403
+joint epoch [20] | train MSE 100.6539 MAE 7.3728 qm_sum 0.9640 | val MSE 94.2389 MAE 6.9370 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9640
+  aux eval full corpus | aryl_halide desc MSE 0.9332
+joint epoch [21] | train MSE 99.0011 MAE 7.3315 qm_sum 0.9574 | val MSE 94.5417 MAE 6.8428 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.9574
+  aux eval full corpus | aryl_halide desc MSE 0.9274
+joint epoch [22] | train MSE 98.2069 MAE 7.2628 qm_sum 0.9379 | val MSE 94.2868 MAE 6.8641 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.9379
+  aux eval full corpus | aryl_halide desc MSE 0.9241
+joint epoch [23] | train MSE 95.7806 MAE 7.0744 qm_sum 0.9320 | val MSE 91.2953 MAE 6.7629 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9320
+  aux eval full corpus | aryl_halide desc MSE 0.9160
+joint epoch [24] | train MSE 96.4947 MAE 7.2090 qm_sum 0.9136 | val MSE 89.9760 MAE 6.7424 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9136
+  aux eval full corpus | aryl_halide desc MSE 0.9088
+joint epoch [25] | train MSE 92.9386 MAE 7.0079 qm_sum 0.9381 | val MSE 86.8940 MAE 6.5866 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9381
+  aux eval full corpus | aryl_halide desc MSE 0.8995
+joint epoch [26] | train MSE 93.9383 MAE 7.1437 qm_sum 0.9114 | val MSE 105.2155 MAE 7.2741 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.9114
+  aux eval full corpus | aryl_halide desc MSE 0.8921
+joint epoch [27] | train MSE 92.7956 MAE 6.9985 qm_sum 0.9057 | val MSE 87.2685 MAE 6.4734 | 3.1s
+  aux train batches | aryl_halide desc MSE 0.9057
+  aux eval full corpus | aryl_halide desc MSE 0.8833
+joint epoch [28] | train MSE 90.5022 MAE 6.9254 qm_sum 0.8988 | val MSE 85.8244 MAE 6.5875 | 3.3s  <- best
+  aux train batches | aryl_halide desc MSE 0.8988
+  aux eval full corpus | aryl_halide desc MSE 0.8766
+joint epoch [29] | train MSE 89.2077 MAE 6.8760 qm_sum 0.8832 | val MSE 84.1552 MAE 6.4903 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.8832
+  aux eval full corpus | aryl_halide desc MSE 0.8694
+joint epoch [30] | train MSE 86.9073 MAE 6.7154 qm_sum 0.8698 | val MSE 84.1730 MAE 6.4759 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.8698
+  aux eval full corpus | aryl_halide desc MSE 0.8618
+joint epoch [31] | train MSE 87.2537 MAE 6.7401 qm_sum 0.8775 | val MSE 79.9300 MAE 6.2063 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.8775
+  aux eval full corpus | aryl_halide desc MSE 0.8547
+joint epoch [32] | train MSE 85.1809 MAE 6.7471 qm_sum 0.8690 | val MSE 76.6731 MAE 6.0630 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.8690
+  aux eval full corpus | aryl_halide desc MSE 0.8506
+joint epoch [33] | train MSE 86.1544 MAE 6.7728 qm_sum 0.8666 | val MSE 82.5841 MAE 6.3304 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.8666
+  aux eval full corpus | aryl_halide desc MSE 0.8425
+joint epoch [34] | train MSE 82.1024 MAE 6.6401 qm_sum 0.8765 | val MSE 78.0997 MAE 6.0962 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8765
+  aux eval full corpus | aryl_halide desc MSE 0.8353
+joint epoch [35] | train MSE 83.4857 MAE 6.6790 qm_sum 0.8632 | val MSE 81.2055 MAE 6.3362 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8632
+  aux eval full corpus | aryl_halide desc MSE 0.8397
+joint epoch [36] | train MSE 79.8678 MAE 6.4960 qm_sum 0.8448 | val MSE 76.6084 MAE 6.0586 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.8448
+  aux eval full corpus | aryl_halide desc MSE 0.8183
+joint epoch [37] | train MSE 81.3582 MAE 6.5892 qm_sum 0.8380 | val MSE 78.1173 MAE 6.1164 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.8380
+  aux eval full corpus | aryl_halide desc MSE 0.8088
+joint epoch [38] | train MSE 75.9287 MAE 6.3635 qm_sum 0.8478 | val MSE 77.5963 MAE 6.0637 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8478
+  aux eval full corpus | aryl_halide desc MSE 0.8044
+joint epoch [39] | train MSE 80.2787 MAE 6.5409 qm_sum 0.8161 | val MSE 75.5392 MAE 6.0002 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 0.8161
+  aux eval full corpus | aryl_halide desc MSE 0.8024
+joint epoch [40] | train MSE 80.7944 MAE 6.5420 qm_sum 0.8092 | val MSE 75.8244 MAE 6.0472 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8092
+  aux eval full corpus | aryl_halide desc MSE 0.7895
+joint epoch [41] | train MSE 78.4200 MAE 6.4696 qm_sum 0.8134 | val MSE 70.1838 MAE 5.8528 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 0.8134
+  aux eval full corpus | aryl_halide desc MSE 0.7897
+joint epoch [42] | train MSE 75.0800 MAE 6.3163 qm_sum 0.8128 | val MSE 72.5289 MAE 5.9864 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.8128
+  aux eval full corpus | aryl_halide desc MSE 0.7802
+joint epoch [43] | train MSE 73.5845 MAE 6.2883 qm_sum 0.8002 | val MSE 74.0685 MAE 6.0623 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.8002
+  aux eval full corpus | aryl_halide desc MSE 0.7685
+joint epoch [44] | train MSE 77.5422 MAE 6.3750 qm_sum 0.8037 | val MSE 71.6606 MAE 5.8732 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.8037
+  aux eval full corpus | aryl_halide desc MSE 0.7598
+joint epoch [45] | train MSE 72.8010 MAE 6.2729 qm_sum 0.7848 | val MSE 72.8720 MAE 5.9092 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.7848
+  aux eval full corpus | aryl_halide desc MSE 0.7540
+joint epoch [46] | train MSE 72.9094 MAE 6.2152 qm_sum 0.7781 | val MSE 69.0799 MAE 5.7068 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 0.7781
+  aux eval full corpus | aryl_halide desc MSE 0.7600
+joint epoch [47] | train MSE 75.7765 MAE 6.3523 qm_sum 0.7922 | val MSE 71.7825 MAE 5.7769 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7922
+  aux eval full corpus | aryl_halide desc MSE 0.7406
+joint epoch [48] | train MSE 72.8859 MAE 6.2280 qm_sum 0.7822 | val MSE 66.6156 MAE 5.6640 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.7822
+  aux eval full corpus | aryl_halide desc MSE 0.7354
+joint epoch [49] | train MSE 74.8219 MAE 6.3884 qm_sum 0.7619 | val MSE 66.6825 MAE 5.6033 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7619
+  aux eval full corpus | aryl_halide desc MSE 0.7292
+joint epoch [50] | train MSE 72.9929 MAE 6.2963 qm_sum 0.7613 | val MSE 70.0126 MAE 5.6649 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7613
+  aux eval full corpus | aryl_halide desc MSE 0.7179
+joint epoch [51] | train MSE 73.0468 MAE 6.2656 qm_sum 0.7551 | val MSE 67.6124 MAE 5.6976 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7551
+  aux eval full corpus | aryl_halide desc MSE 0.7344
+joint epoch [52] | train MSE 70.3416 MAE 6.1707 qm_sum 0.7596 | val MSE 66.0056 MAE 5.4442 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.7596
+  aux eval full corpus | aryl_halide desc MSE 0.7080
+joint epoch [53] | train MSE 72.2382 MAE 6.2214 qm_sum 0.7456 | val MSE 65.7195 MAE 5.6159 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.7456
+  aux eval full corpus | aryl_halide desc MSE 0.7027
+joint epoch [54] | train MSE 69.6337 MAE 6.1174 qm_sum 0.7397 | val MSE 64.7139 MAE 5.4207 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.7397
+  aux eval full corpus | aryl_halide desc MSE 0.6934
+joint epoch [55] | train MSE 67.7835 MAE 5.9864 qm_sum 0.7233 | val MSE 70.9747 MAE 5.7088 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7233
+  aux eval full corpus | aryl_halide desc MSE 0.6870
+joint epoch [56] | train MSE 68.8369 MAE 6.0258 qm_sum 0.7170 | val MSE 70.1893 MAE 5.8678 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7170
+  aux eval full corpus | aryl_halide desc MSE 0.6843
+joint epoch [57] | train MSE 67.2097 MAE 5.9862 qm_sum 0.7178 | val MSE 68.8490 MAE 5.6853 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7178
+  aux eval full corpus | aryl_halide desc MSE 0.6841
+joint epoch [58] | train MSE 64.6354 MAE 5.8638 qm_sum 0.7152 | val MSE 61.3142 MAE 5.4676 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.7152
+  aux eval full corpus | aryl_halide desc MSE 0.6679
+joint epoch [59] | train MSE 68.2907 MAE 6.0410 qm_sum 0.7011 | val MSE 60.1395 MAE 5.2779 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.7011
+  aux eval full corpus | aryl_halide desc MSE 0.6583
+joint epoch [60] | train MSE 66.6191 MAE 5.9602 qm_sum 0.7111 | val MSE 61.5444 MAE 5.5103 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.7111
+  aux eval full corpus | aryl_halide desc MSE 0.6581
+joint epoch [61] | train MSE 65.1802 MAE 5.8962 qm_sum 0.6975 | val MSE 60.9824 MAE 5.3510 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.6975
+  aux eval full corpus | aryl_halide desc MSE 0.6523
+joint epoch [62] | train MSE 64.2993 MAE 5.8646 qm_sum 0.6895 | val MSE 59.7532 MAE 5.4053 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.6895
+  aux eval full corpus | aryl_halide desc MSE 0.6518
+joint epoch [63] | train MSE 65.5913 MAE 5.9276 qm_sum 0.6868 | val MSE 59.1548 MAE 5.2747 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.6868
+  aux eval full corpus | aryl_halide desc MSE 0.6356
+joint epoch [64] | train MSE 66.7759 MAE 5.9264 qm_sum 0.6817 | val MSE 57.9117 MAE 5.2854 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.6817
+  aux eval full corpus | aryl_halide desc MSE 0.6295
+joint epoch [65] | train MSE 63.6059 MAE 5.8936 qm_sum 0.6720 | val MSE 62.6279 MAE 5.5153 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.6720
+  aux eval full corpus | aryl_halide desc MSE 0.6276
+joint epoch [66] | train MSE 64.8326 MAE 5.8680 qm_sum 0.6618 | val MSE 58.9868 MAE 5.3338 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.6618
+  aux eval full corpus | aryl_halide desc MSE 0.6186
+joint epoch [67] | train MSE 62.7606 MAE 5.8149 qm_sum 0.6491 | val MSE 59.0240 MAE 5.2147 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.6491
+  aux eval full corpus | aryl_halide desc MSE 0.6170
+joint epoch [68] | train MSE 64.7543 MAE 5.8623 qm_sum 0.6578 | val MSE 58.2118 MAE 5.3417 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.6578
+  aux eval full corpus | aryl_halide desc MSE 0.6043
+joint epoch [69] | train MSE 64.1275 MAE 5.7895 qm_sum 0.6423 | val MSE 54.4222 MAE 5.1750 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.6423
+  aux eval full corpus | aryl_halide desc MSE 0.6016
+joint epoch [70] | train MSE 60.6293 MAE 5.7601 qm_sum 0.6429 | val MSE 56.9756 MAE 5.2175 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.6429
+  aux eval full corpus | aryl_halide desc MSE 0.6023
+joint epoch [71] | train MSE 62.9418 MAE 5.8739 qm_sum 0.6466 | val MSE 55.1739 MAE 5.2185 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.6466
+  aux eval full corpus | aryl_halide desc MSE 0.5939
+joint epoch [72] | train MSE 60.3716 MAE 5.6916 qm_sum 0.6354 | val MSE 56.8218 MAE 5.3262 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.6354
+  aux eval full corpus | aryl_halide desc MSE 0.5852
+joint epoch [73] | train MSE 62.2580 MAE 5.8304 qm_sum 0.6366 | val MSE 53.6997 MAE 5.1290 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.6366
+  aux eval full corpus | aryl_halide desc MSE 0.5867
+joint epoch [74] | train MSE 60.9331 MAE 5.7361 qm_sum 0.6132 | val MSE 52.6644 MAE 5.0662 | 3.1s  <- best
+  aux train batches | aryl_halide desc MSE 0.6132
+  aux eval full corpus | aryl_halide desc MSE 0.5733
+joint epoch [75] | train MSE 56.8990 MAE 5.5111 qm_sum 0.6205 | val MSE 53.9791 MAE 5.0771 | 3.2s
+  aux train batches | aryl_halide desc MSE 0.6205
+  aux eval full corpus | aryl_halide desc MSE 0.5730
+joint epoch [76] | train MSE 59.3500 MAE 5.6758 qm_sum 0.6127 | val MSE 57.1884 MAE 5.3087 | 3.6s
+  aux train batches | aryl_halide desc MSE 0.6127
+  aux eval full corpus | aryl_halide desc MSE 0.5644
+joint epoch [77] | train MSE 59.8087 MAE 5.6963 qm_sum 0.6061 | val MSE 54.7217 MAE 5.1295 | 3.2s
+  aux train batches | aryl_halide desc MSE 0.6061
+  aux eval full corpus | aryl_halide desc MSE 0.5587
+joint epoch [78] | train MSE 59.1042 MAE 5.6835 qm_sum 0.6039 | val MSE 53.3003 MAE 5.1314 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.6039
+  aux eval full corpus | aryl_halide desc MSE 0.5531
+joint epoch [79] | train MSE 58.6237 MAE 5.6564 qm_sum 0.6041 | val MSE 54.1177 MAE 5.1508 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.6041
+  aux eval full corpus | aryl_halide desc MSE 0.5692
+joint epoch [80] | train MSE 57.2939 MAE 5.6019 qm_sum 0.5967 | val MSE 53.1502 MAE 5.0737 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5967
+  aux eval full corpus | aryl_halide desc MSE 0.5626
+joint epoch [81] | train MSE 56.8334 MAE 5.5595 qm_sum 0.5925 | val MSE 47.2417 MAE 4.9092 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 0.5925
+  aux eval full corpus | aryl_halide desc MSE 0.5475
+joint epoch [82] | train MSE 56.5857 MAE 5.5845 qm_sum 0.5847 | val MSE 46.7821 MAE 4.8126 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 0.5847
+  aux eval full corpus | aryl_halide desc MSE 0.5413
+joint epoch [83] | train MSE 56.2857 MAE 5.5472 qm_sum 0.5866 | val MSE 51.7978 MAE 5.1636 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5866
+  aux eval full corpus | aryl_halide desc MSE 0.5317
+joint epoch [84] | train MSE 54.9226 MAE 5.4901 qm_sum 0.5842 | val MSE 49.4863 MAE 4.9581 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5842
+  aux eval full corpus | aryl_halide desc MSE 0.5237
+joint epoch [85] | train MSE 54.9051 MAE 5.5476 qm_sum 0.5721 | val MSE 49.7103 MAE 4.9422 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5721
+  aux eval full corpus | aryl_halide desc MSE 0.5231
+joint epoch [86] | train MSE 57.0575 MAE 5.5460 qm_sum 0.5595 | val MSE 48.8454 MAE 4.8728 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5595
+  aux eval full corpus | aryl_halide desc MSE 0.5222
+joint epoch [87] | train MSE 54.1277 MAE 5.4422 qm_sum 0.5540 | val MSE 47.1117 MAE 4.8316 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5540
+  aux eval full corpus | aryl_halide desc MSE 0.5112
+joint epoch [88] | train MSE 54.9145 MAE 5.4791 qm_sum 0.5638 | val MSE 51.5058 MAE 5.0264 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5638
+  aux eval full corpus | aryl_halide desc MSE 0.5102
+joint epoch [89] | train MSE 52.4117 MAE 5.3436 qm_sum 0.5543 | val MSE 53.1615 MAE 5.1052 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5543
+  aux eval full corpus | aryl_halide desc MSE 0.5055
+joint epoch [90] | train MSE 53.1233 MAE 5.3742 qm_sum 0.5559 | val MSE 48.7338 MAE 4.9745 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5559
+  aux eval full corpus | aryl_halide desc MSE 0.5100
+joint epoch [91] | train MSE 52.8299 MAE 5.3990 qm_sum 0.5559 | val MSE 43.0666 MAE 4.7959 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.5559
+  aux eval full corpus | aryl_halide desc MSE 0.4964
+joint epoch [92] | train MSE 55.0387 MAE 5.4786 qm_sum 0.5503 | val MSE 41.8426 MAE 4.6522 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 0.5503
+  aux eval full corpus | aryl_halide desc MSE 0.4910
+joint epoch [93] | train MSE 53.3349 MAE 5.4391 qm_sum 0.5376 | val MSE 45.4436 MAE 4.8769 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5376
+  aux eval full corpus | aryl_halide desc MSE 0.4834
+joint epoch [94] | train MSE 53.0283 MAE 5.3862 qm_sum 0.5487 | val MSE 44.5363 MAE 4.8548 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.5487
+  aux eval full corpus | aryl_halide desc MSE 0.4824
+joint epoch [95] | train MSE 54.2880 MAE 5.4459 qm_sum 0.5236 | val MSE 44.3150 MAE 4.7399 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.5236
+  aux eval full corpus | aryl_halide desc MSE 0.4810
+joint epoch [96] | train MSE 50.2680 MAE 5.2934 qm_sum 0.5315 | val MSE 44.7110 MAE 4.8126 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5315
+  aux eval full corpus | aryl_halide desc MSE 0.4758
+joint epoch [97] | train MSE 53.0308 MAE 5.3497 qm_sum 0.5395 | val MSE 44.1075 MAE 4.7724 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5395
+  aux eval full corpus | aryl_halide desc MSE 0.4730
+joint epoch [98] | train MSE 51.2868 MAE 5.3320 qm_sum 0.5253 | val MSE 42.1964 MAE 4.6279 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5253
+  aux eval full corpus | aryl_halide desc MSE 0.4705
+joint epoch [99] | train MSE 52.1031 MAE 5.3634 qm_sum 0.5233 | val MSE 43.8806 MAE 4.7391 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.5233
+  aux eval full corpus | aryl_halide desc MSE 0.4691
+joint epoch [100] | train MSE 49.8292 MAE 5.2691 qm_sum 0.5050 | val MSE 40.2881 MAE 4.6287 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.5050
+  aux eval full corpus | aryl_halide desc MSE 0.4622
+best val MSE: 40.2881
+using in-memory best weights
+test  R2 0.3613 | RMSE 23.2207 | MAE 18.8030
+held-out aryl halide: 3Py_Br
+===== split ArylHalide_3Py_Br | lambda_qm 0.01 | seed 48 =====
+source train: <REPO_ROOT>/data/splits/ArylHalide_3Py_Br/seed48/train.csv
+source validation: <REPO_ROOT>/data/splits/ArylHalide_3Py_Br/seed48/validation.csv
+source test: <REPO_ROOT>/data/splits/ArylHalide_3Py_Br/seed48/test.csv
+seed 48 | train size: 3622 | val size: 402 | test size: 288
+shuffled descriptor targets | aryl_halide: 747 rows permuted (747 moved) | descriptor columns, z-score statistics and initial loss scale unchanged
+QM aryl_halide: 747 aryl halides | 16 descriptors | batch 7
+concerted training: all 3622 train rows; validation (402 rows) for checkpoint selection
+trainable params: 608,657 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 643.0291 MAE 20.6152 qm_sum 1.0130 | val MSE 269.6738 MAE 13.1158 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 1.0130
+  aux eval full corpus | aryl_halide desc MSE 1.0167
+joint epoch [2] | train MSE 205.4208 MAE 11.1214 qm_sum 1.0141 | val MSE 188.8882 MAE 10.2800 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 1.0141
+  aux eval full corpus | aryl_halide desc MSE 1.0050
+joint epoch [3] | train MSE 173.3078 MAE 10.0675 qm_sum 1.0235 | val MSE 165.7345 MAE 9.3668 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 1.0235
+  aux eval full corpus | aryl_halide desc MSE 0.9983
+joint epoch [4] | train MSE 161.6123 MAE 9.5757 qm_sum 1.0000 | val MSE 152.0907 MAE 8.7647 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 1.0000
+  aux eval full corpus | aryl_halide desc MSE 0.9937
+joint epoch [5] | train MSE 152.9180 MAE 9.3380 qm_sum 1.0040 | val MSE 137.9087 MAE 8.2021 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 1.0040
+  aux eval full corpus | aryl_halide desc MSE 0.9900
+joint epoch [6] | train MSE 140.5696 MAE 8.9300 qm_sum 0.9930 | val MSE 134.8001 MAE 8.0759 | 3.1s  <- best
+  aux train batches | aryl_halide desc MSE 0.9930
+  aux eval full corpus | aryl_halide desc MSE 0.9864
+joint epoch [7] | train MSE 135.3603 MAE 8.8329 qm_sum 0.9915 | val MSE 130.1332 MAE 7.9583 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9915
+  aux eval full corpus | aryl_halide desc MSE 0.9832
+joint epoch [8] | train MSE 130.4642 MAE 8.6394 qm_sum 0.9860 | val MSE 134.0607 MAE 8.2329 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.9860
+  aux eval full corpus | aryl_halide desc MSE 0.9790
+joint epoch [9] | train MSE 127.1566 MAE 8.4833 qm_sum 0.9646 | val MSE 141.7810 MAE 8.4405 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.9646
+  aux eval full corpus | aryl_halide desc MSE 0.9740
+joint epoch [10] | train MSE 124.6460 MAE 8.4208 qm_sum 0.9705 | val MSE 122.8176 MAE 7.7622 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.9705
+  aux eval full corpus | aryl_halide desc MSE 0.9691
+joint epoch [11] | train MSE 121.1140 MAE 8.2309 qm_sum 0.9726 | val MSE 119.0572 MAE 7.6723 | 3.2s  <- best
+  aux train batches | aryl_halide desc MSE 0.9726
+  aux eval full corpus | aryl_halide desc MSE 0.9641
+joint epoch [12] | train MSE 116.7418 MAE 8.1755 qm_sum 0.9652 | val MSE 121.2848 MAE 7.5179 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.9652
+  aux eval full corpus | aryl_halide desc MSE 0.9601
+joint epoch [13] | train MSE 110.3388 MAE 7.9071 qm_sum 0.9536 | val MSE 123.5248 MAE 7.6456 | 3.1s
+  aux train batches | aryl_halide desc MSE 0.9536
+  aux eval full corpus | aryl_halide desc MSE 0.9532
+joint epoch [14] | train MSE 109.5303 MAE 7.8822 qm_sum 0.9643 | val MSE 107.4634 MAE 7.1496 | 3.1s  <- best
+  aux train batches | aryl_halide desc MSE 0.9643
+  aux eval full corpus | aryl_halide desc MSE 0.9486
+joint epoch [15] | train MSE 110.5606 MAE 7.8451 qm_sum 0.9501 | val MSE 107.8902 MAE 7.0296 | 2.9s
+  aux train batches | aryl_halide desc MSE 0.9501
+  aux eval full corpus | aryl_halide desc MSE 0.9428
+joint epoch [16] | train MSE 108.2194 MAE 7.7182 qm_sum 0.9384 | val MSE 102.5316 MAE 6.7978 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 0.9384
+  aux eval full corpus | aryl_halide desc MSE 0.9372
+joint epoch [17] | train MSE 104.1861 MAE 7.5258 qm_sum 0.9327 | val MSE 95.9375 MAE 6.5153 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 0.9327
+  aux eval full corpus | aryl_halide desc MSE 0.9317
+joint epoch [18] | train MSE 104.5516 MAE 7.5608 qm_sum 0.9500 | val MSE 98.1516 MAE 6.7945 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.9500
+  aux eval full corpus | aryl_halide desc MSE 0.9264
+joint epoch [19] | train MSE 101.2755 MAE 7.4223 qm_sum 0.9324 | val MSE 96.7245 MAE 6.7696 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.9324
+  aux eval full corpus | aryl_halide desc MSE 0.9254
+joint epoch [20] | train MSE 98.6740 MAE 7.3039 qm_sum 0.9348 | val MSE 101.7793 MAE 6.8692 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.9348
+  aux eval full corpus | aryl_halide desc MSE 0.9179
+joint epoch [21] | train MSE 95.0975 MAE 7.2436 qm_sum 0.9255 | val MSE 93.4403 MAE 6.2679 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9255
+  aux eval full corpus | aryl_halide desc MSE 0.9116
+joint epoch [22] | train MSE 96.1620 MAE 7.2041 qm_sum 0.9457 | val MSE 90.4650 MAE 6.4531 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 0.9457
+  aux eval full corpus | aryl_halide desc MSE 0.9066
+joint epoch [23] | train MSE 95.1523 MAE 7.1216 qm_sum 0.9135 | val MSE 96.0028 MAE 6.7001 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.9135
+  aux eval full corpus | aryl_halide desc MSE 0.9015
+joint epoch [24] | train MSE 96.3025 MAE 7.2451 qm_sum 0.9204 | val MSE 88.7836 MAE 6.2839 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9204
+  aux eval full corpus | aryl_halide desc MSE 0.8965
+joint epoch [25] | train MSE 95.0364 MAE 7.2228 qm_sum 0.9095 | val MSE 91.7660 MAE 6.2593 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.9095
+  aux eval full corpus | aryl_halide desc MSE 0.8913
+joint epoch [26] | train MSE 91.1602 MAE 6.9904 qm_sum 0.9186 | val MSE 90.4116 MAE 6.5464 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.9186
+  aux eval full corpus | aryl_halide desc MSE 0.8864
+joint epoch [27] | train MSE 91.3344 MAE 7.0447 qm_sum 0.9004 | val MSE 82.9960 MAE 6.0016 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 0.9004
+  aux eval full corpus | aryl_halide desc MSE 0.8937
+joint epoch [28] | train MSE 90.6931 MAE 7.0150 qm_sum 0.8971 | val MSE 84.0892 MAE 6.0354 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8971
+  aux eval full corpus | aryl_halide desc MSE 0.8741
+joint epoch [29] | train MSE 85.9785 MAE 6.8680 qm_sum 0.9070 | val MSE 84.8246 MAE 6.2120 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.9070
+  aux eval full corpus | aryl_halide desc MSE 0.8706
+joint epoch [30] | train MSE 88.6445 MAE 6.9445 qm_sum 0.9014 | val MSE 78.4328 MAE 5.9450 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9014
+  aux eval full corpus | aryl_halide desc MSE 0.8711
+joint epoch [31] | train MSE 83.4481 MAE 6.7322 qm_sum 0.8867 | val MSE 78.7503 MAE 5.9478 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8867
+  aux eval full corpus | aryl_halide desc MSE 0.8683
+joint epoch [32] | train MSE 85.8309 MAE 6.7738 qm_sum 0.8857 | val MSE 78.7030 MAE 6.0183 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8857
+  aux eval full corpus | aryl_halide desc MSE 0.8539
+joint epoch [33] | train MSE 84.7785 MAE 6.6936 qm_sum 0.8701 | val MSE 78.3290 MAE 5.8121 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.8701
+  aux eval full corpus | aryl_halide desc MSE 0.8508
+joint epoch [34] | train MSE 83.2372 MAE 6.6438 qm_sum 0.8724 | val MSE 83.6645 MAE 6.0620 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8724
+  aux eval full corpus | aryl_halide desc MSE 0.8441
+joint epoch [35] | train MSE 80.9359 MAE 6.5698 qm_sum 0.8378 | val MSE 78.4034 MAE 5.8629 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8378
+  aux eval full corpus | aryl_halide desc MSE 0.8410
+joint epoch [36] | train MSE 82.3501 MAE 6.6606 qm_sum 0.8591 | val MSE 74.2397 MAE 5.8099 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.8591
+  aux eval full corpus | aryl_halide desc MSE 0.8368
+joint epoch [37] | train MSE 81.3445 MAE 6.6510 qm_sum 0.8563 | val MSE 75.8462 MAE 5.7958 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8563
+  aux eval full corpus | aryl_halide desc MSE 0.8245
+joint epoch [38] | train MSE 80.6783 MAE 6.5996 qm_sum 0.8572 | val MSE 77.9465 MAE 5.9739 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8572
+  aux eval full corpus | aryl_halide desc MSE 0.8208
+joint epoch [39] | train MSE 80.3111 MAE 6.5618 qm_sum 0.8325 | val MSE 71.6659 MAE 5.5017 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.8325
+  aux eval full corpus | aryl_halide desc MSE 0.8160
+joint epoch [40] | train MSE 81.0406 MAE 6.5972 qm_sum 0.8318 | val MSE 76.8928 MAE 5.9592 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8318
+  aux eval full corpus | aryl_halide desc MSE 0.8164
+joint epoch [41] | train MSE 79.0017 MAE 6.4957 qm_sum 0.8244 | val MSE 72.7777 MAE 5.7927 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8244
+  aux eval full corpus | aryl_halide desc MSE 0.8068
+joint epoch [42] | train MSE 78.0871 MAE 6.4811 qm_sum 0.8324 | val MSE 65.8621 MAE 5.4274 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.8324
+  aux eval full corpus | aryl_halide desc MSE 0.8047
+joint epoch [43] | train MSE 75.8041 MAE 6.3747 qm_sum 0.8284 | val MSE 71.5289 MAE 5.6557 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8284
+  aux eval full corpus | aryl_halide desc MSE 0.7927
+joint epoch [44] | train MSE 75.9111 MAE 6.3690 qm_sum 0.8181 | val MSE 67.4667 MAE 5.5244 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8181
+  aux eval full corpus | aryl_halide desc MSE 0.8057
+joint epoch [45] | train MSE 73.3949 MAE 6.3089 qm_sum 0.8151 | val MSE 66.7760 MAE 5.3478 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.8151
+  aux eval full corpus | aryl_halide desc MSE 0.7888
+joint epoch [46] | train MSE 74.3253 MAE 6.2777 qm_sum 0.8225 | val MSE 64.3639 MAE 5.2945 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.8225
+  aux eval full corpus | aryl_halide desc MSE 0.7791
+joint epoch [47] | train MSE 73.9332 MAE 6.3391 qm_sum 0.8052 | val MSE 62.8130 MAE 5.2468 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.8052
+  aux eval full corpus | aryl_halide desc MSE 0.7708
+joint epoch [48] | train MSE 71.3717 MAE 6.1703 qm_sum 0.7951 | val MSE 63.7749 MAE 5.4473 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.7951
+  aux eval full corpus | aryl_halide desc MSE 0.7745
+joint epoch [49] | train MSE 72.6449 MAE 6.2676 qm_sum 0.7890 | val MSE 65.6024 MAE 5.4260 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.7890
+  aux eval full corpus | aryl_halide desc MSE 0.7623
+joint epoch [50] | train MSE 71.8735 MAE 6.2249 qm_sum 0.7977 | val MSE 64.4592 MAE 5.4138 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.7977
+  aux eval full corpus | aryl_halide desc MSE 0.7579
+joint epoch [51] | train MSE 71.4902 MAE 6.2008 qm_sum 0.7994 | val MSE 64.6694 MAE 5.3813 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7994
+  aux eval full corpus | aryl_halide desc MSE 0.7494
+joint epoch [52] | train MSE 74.0071 MAE 6.3424 qm_sum 0.7762 | val MSE 57.6369 MAE 5.1223 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.7762
+  aux eval full corpus | aryl_halide desc MSE 0.7451
+joint epoch [53] | train MSE 70.8420 MAE 6.2000 qm_sum 0.7780 | val MSE 56.8742 MAE 5.0569 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.7780
+  aux eval full corpus | aryl_halide desc MSE 0.7389
+joint epoch [54] | train MSE 69.3335 MAE 6.0228 qm_sum 0.7925 | val MSE 58.4708 MAE 5.2280 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.7925
+  aux eval full corpus | aryl_halide desc MSE 0.7325
+joint epoch [55] | train MSE 68.5625 MAE 6.1476 qm_sum 0.7650 | val MSE 60.2752 MAE 5.5366 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7650
+  aux eval full corpus | aryl_halide desc MSE 0.7231
+joint epoch [56] | train MSE 69.4999 MAE 6.0962 qm_sum 0.7587 | val MSE 61.1514 MAE 5.3142 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7587
+  aux eval full corpus | aryl_halide desc MSE 0.7199
+joint epoch [57] | train MSE 67.0263 MAE 6.0408 qm_sum 0.7509 | val MSE 57.0755 MAE 5.0356 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7509
+  aux eval full corpus | aryl_halide desc MSE 0.7176
+joint epoch [58] | train MSE 69.0091 MAE 6.1186 qm_sum 0.7361 | val MSE 58.0246 MAE 5.2216 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7361
+  aux eval full corpus | aryl_halide desc MSE 0.7424
+joint epoch [59] | train MSE 65.3946 MAE 5.9136 qm_sum 0.7471 | val MSE 56.3930 MAE 5.1499 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.7471
+  aux eval full corpus | aryl_halide desc MSE 0.7096
+joint epoch [60] | train MSE 66.9871 MAE 5.9970 qm_sum 0.7413 | val MSE 52.7966 MAE 5.0193 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.7413
+  aux eval full corpus | aryl_halide desc MSE 0.6977
+joint epoch [61] | train MSE 67.2953 MAE 6.0271 qm_sum 0.7243 | val MSE 57.1676 MAE 5.1854 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7243
+  aux eval full corpus | aryl_halide desc MSE 0.6943
+joint epoch [62] | train MSE 66.4162 MAE 5.9853 qm_sum 0.7355 | val MSE 59.3347 MAE 5.1283 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7355
+  aux eval full corpus | aryl_halide desc MSE 0.6892
+joint epoch [63] | train MSE 61.7899 MAE 5.8274 qm_sum 0.7091 | val MSE 53.6858 MAE 5.0001 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7091
+  aux eval full corpus | aryl_halide desc MSE 0.6949
+joint epoch [64] | train MSE 65.6629 MAE 5.9866 qm_sum 0.7115 | val MSE 52.2878 MAE 4.9226 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.7115
+  aux eval full corpus | aryl_halide desc MSE 0.6849
+joint epoch [65] | train MSE 64.2837 MAE 5.9459 qm_sum 0.7022 | val MSE 56.4640 MAE 5.1631 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7022
+  aux eval full corpus | aryl_halide desc MSE 0.6721
+joint epoch [66] | train MSE 64.5894 MAE 5.9181 qm_sum 0.7156 | val MSE 53.6344 MAE 5.0402 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7156
+  aux eval full corpus | aryl_halide desc MSE 0.6658
+joint epoch [67] | train MSE 62.0476 MAE 5.8602 qm_sum 0.7027 | val MSE 52.5496 MAE 4.9046 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7027
+  aux eval full corpus | aryl_halide desc MSE 0.6613
+joint epoch [68] | train MSE 63.9463 MAE 5.9119 qm_sum 0.7097 | val MSE 53.1539 MAE 5.0400 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7097
+  aux eval full corpus | aryl_halide desc MSE 0.6716
+joint epoch [69] | train MSE 63.9913 MAE 5.8672 qm_sum 0.7127 | val MSE 54.8332 MAE 5.0630 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7127
+  aux eval full corpus | aryl_halide desc MSE 0.6472
+joint epoch [70] | train MSE 61.5238 MAE 5.7973 qm_sum 0.7006 | val MSE 54.6496 MAE 4.9631 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7006
+  aux eval full corpus | aryl_halide desc MSE 0.6501
+joint epoch [71] | train MSE 60.3996 MAE 5.7664 qm_sum 0.6765 | val MSE 50.5069 MAE 4.9314 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.6765
+  aux eval full corpus | aryl_halide desc MSE 0.6379
+joint epoch [72] | train MSE 61.3193 MAE 5.7972 qm_sum 0.6670 | val MSE 51.7743 MAE 4.9960 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6670
+  aux eval full corpus | aryl_halide desc MSE 0.6336
+joint epoch [73] | train MSE 62.1131 MAE 5.8001 qm_sum 0.6943 | val MSE 48.4190 MAE 4.9215 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.6943
+  aux eval full corpus | aryl_halide desc MSE 0.6358
+joint epoch [74] | train MSE 62.3293 MAE 5.8243 qm_sum 0.6717 | val MSE 48.8105 MAE 4.7886 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6717
+  aux eval full corpus | aryl_halide desc MSE 0.6241
+joint epoch [75] | train MSE 59.9179 MAE 5.7295 qm_sum 0.6624 | val MSE 49.9808 MAE 4.8947 | 2.6s
+  aux train batches | aryl_halide desc MSE 0.6624
+  aux eval full corpus | aryl_halide desc MSE 0.6167
+joint epoch [76] | train MSE 59.5202 MAE 5.7523 qm_sum 0.6683 | val MSE 49.7454 MAE 4.7722 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6683
+  aux eval full corpus | aryl_halide desc MSE 0.6120
+joint epoch [77] | train MSE 61.0976 MAE 5.8241 qm_sum 0.6713 | val MSE 49.0053 MAE 4.8278 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6713
+  aux eval full corpus | aryl_halide desc MSE 0.6060
+joint epoch [78] | train MSE 58.5614 MAE 5.6566 qm_sum 0.6597 | val MSE 48.4747 MAE 4.7617 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6597
+  aux eval full corpus | aryl_halide desc MSE 0.6060
+joint epoch [79] | train MSE 59.0323 MAE 5.7338 qm_sum 0.6472 | val MSE 46.6702 MAE 4.4659 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.6472
+  aux eval full corpus | aryl_halide desc MSE 0.5995
+joint epoch [80] | train MSE 57.0867 MAE 5.5602 qm_sum 0.6462 | val MSE 47.8424 MAE 4.7879 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6462
+  aux eval full corpus | aryl_halide desc MSE 0.6032
+joint epoch [81] | train MSE 55.5633 MAE 5.5275 qm_sum 0.6341 | val MSE 48.8395 MAE 4.9028 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6341
+  aux eval full corpus | aryl_halide desc MSE 0.5959
+joint epoch [82] | train MSE 57.5280 MAE 5.6596 qm_sum 0.6318 | val MSE 46.6493 MAE 4.7868 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.6318
+  aux eval full corpus | aryl_halide desc MSE 0.5918
+joint epoch [83] | train MSE 59.8325 MAE 5.7629 qm_sum 0.6325 | val MSE 45.4650 MAE 4.7057 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.6325
+  aux eval full corpus | aryl_halide desc MSE 0.5840
+joint epoch [84] | train MSE 57.2419 MAE 5.5856 qm_sum 0.6288 | val MSE 43.7799 MAE 4.6025 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.6288
+  aux eval full corpus | aryl_halide desc MSE 0.5744
+joint epoch [85] | train MSE 56.3047 MAE 5.5961 qm_sum 0.6163 | val MSE 46.2091 MAE 4.6594 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.6163
+  aux eval full corpus | aryl_halide desc MSE 0.5699
+joint epoch [86] | train MSE 54.7647 MAE 5.4669 qm_sum 0.6140 | val MSE 43.3603 MAE 4.7455 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.6140
+  aux eval full corpus | aryl_halide desc MSE 0.5648
+joint epoch [87] | train MSE 53.6905 MAE 5.4662 qm_sum 0.6052 | val MSE 43.4619 MAE 4.5127 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6052
+  aux eval full corpus | aryl_halide desc MSE 0.5575
+joint epoch [88] | train MSE 58.6124 MAE 5.6892 qm_sum 0.5976 | val MSE 45.1453 MAE 4.6788 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.5976
+  aux eval full corpus | aryl_halide desc MSE 0.5549
+joint epoch [89] | train MSE 55.0565 MAE 5.5751 qm_sum 0.6177 | val MSE 45.1592 MAE 4.7422 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6177
+  aux eval full corpus | aryl_halide desc MSE 0.5600
+joint epoch [90] | train MSE 56.1593 MAE 5.5577 qm_sum 0.5919 | val MSE 38.4769 MAE 4.3957 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.5919
+  aux eval full corpus | aryl_halide desc MSE 0.5438
+joint epoch [91] | train MSE 55.1396 MAE 5.5112 qm_sum 0.5954 | val MSE 37.6503 MAE 4.4035 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.5954
+  aux eval full corpus | aryl_halide desc MSE 0.5419
+joint epoch [92] | train MSE 53.3064 MAE 5.4365 qm_sum 0.5941 | val MSE 40.2171 MAE 4.5548 | 3.9s
+  aux train batches | aryl_halide desc MSE 0.5941
+  aux eval full corpus | aryl_halide desc MSE 0.5393
+joint epoch [93] | train MSE 54.2650 MAE 5.5351 qm_sum 0.5871 | val MSE 38.1295 MAE 4.3831 | 3.1s
+  aux train batches | aryl_halide desc MSE 0.5871
+  aux eval full corpus | aryl_halide desc MSE 0.5362
+joint epoch [94] | train MSE 51.0360 MAE 5.2839 qm_sum 0.5886 | val MSE 39.8410 MAE 4.4082 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.5886
+  aux eval full corpus | aryl_halide desc MSE 0.5342
+joint epoch [95] | train MSE 53.3247 MAE 5.4159 qm_sum 0.5688 | val MSE 34.6825 MAE 4.2487 | 3.1s  <- best
+  aux train batches | aryl_halide desc MSE 0.5688
+  aux eval full corpus | aryl_halide desc MSE 0.5262
+joint epoch [96] | train MSE 54.5705 MAE 5.4792 qm_sum 0.5626 | val MSE 41.0846 MAE 4.6562 | 3.0s
+  aux train batches | aryl_halide desc MSE 0.5626
+  aux eval full corpus | aryl_halide desc MSE 0.5226
+joint epoch [97] | train MSE 56.2334 MAE 5.6182 qm_sum 0.5739 | val MSE 38.8688 MAE 4.3571 | 3.2s
+  aux train batches | aryl_halide desc MSE 0.5739
+  aux eval full corpus | aryl_halide desc MSE 0.5370
+joint epoch [98] | train MSE 52.7550 MAE 5.4172 qm_sum 0.5746 | val MSE 35.8233 MAE 4.4115 | 3.2s
+  aux train batches | aryl_halide desc MSE 0.5746
+  aux eval full corpus | aryl_halide desc MSE 0.5167
+joint epoch [99] | train MSE 52.6047 MAE 5.3759 qm_sum 0.5659 | val MSE 36.7201 MAE 4.3621 | 3.1s
+  aux train batches | aryl_halide desc MSE 0.5659
+  aux eval full corpus | aryl_halide desc MSE 0.5150
+joint epoch [100] | train MSE 52.0310 MAE 5.4065 qm_sum 0.5615 | val MSE 37.6879 MAE 4.5507 | 3.2s
+  aux train batches | aryl_halide desc MSE 0.5615
+  aux eval full corpus | aryl_halide desc MSE 0.5027
+best val MSE: 34.6825
+using in-memory best weights
+test  R2 0.3580 | RMSE 23.2805 | MAE 19.1040
+held-out aryl halide: 3Py_Br
+===== split ArylHalide_3Py_Br | lambda_qm 0.01 | seed 49 =====
+source train: <REPO_ROOT>/data/splits/ArylHalide_3Py_Br/seed49/train.csv
+source validation: <REPO_ROOT>/data/splits/ArylHalide_3Py_Br/seed49/validation.csv
+source test: <REPO_ROOT>/data/splits/ArylHalide_3Py_Br/seed49/test.csv
+seed 49 | train size: 3622 | val size: 402 | test size: 288
+shuffled descriptor targets | aryl_halide: 747 rows permuted (747 moved) | descriptor columns, z-score statistics and initial loss scale unchanged
+QM aryl_halide: 747 aryl halides | 16 descriptors | batch 7
+concerted training: all 3622 train rows; validation (402 rows) for checkpoint selection
+trainable params: 608,657 | frozen encoder params: 44,375,040
+joint epoch [1] | train MSE 633.1635 MAE 20.5316 qm_sum 1.0098 | val MSE 264.9701 MAE 13.0532 | 3.2s  <- best
+  aux train batches | aryl_halide desc MSE 1.0098
+  aux eval full corpus | aryl_halide desc MSE 1.0233
+joint epoch [2] | train MSE 220.4986 MAE 11.5005 qm_sum 1.0112 | val MSE 149.2829 MAE 9.1429 | 3.1s  <- best
+  aux train batches | aryl_halide desc MSE 1.0112
+  aux eval full corpus | aryl_halide desc MSE 1.0070
+joint epoch [3] | train MSE 173.3032 MAE 9.9425 qm_sum 1.0210 | val MSE 158.6668 MAE 9.8204 | 3.2s
+  aux train batches | aryl_halide desc MSE 1.0210
+  aux eval full corpus | aryl_halide desc MSE 0.9996
+joint epoch [4] | train MSE 166.8213 MAE 9.7332 qm_sum 0.9819 | val MSE 118.3076 MAE 8.1440 | 3.3s  <- best
+  aux train batches | aryl_halide desc MSE 0.9819
+  aux eval full corpus | aryl_halide desc MSE 0.9968
+joint epoch [5] | train MSE 148.6959 MAE 9.2488 qm_sum 1.0219 | val MSE 115.1797 MAE 8.0489 | 3.3s  <- best
+  aux train batches | aryl_halide desc MSE 1.0219
+  aux eval full corpus | aryl_halide desc MSE 0.9943
+joint epoch [6] | train MSE 138.3448 MAE 8.9290 qm_sum 1.0026 | val MSE 114.2189 MAE 8.1699 | 3.1s  <- best
+  aux train batches | aryl_halide desc MSE 1.0026
+  aux eval full corpus | aryl_halide desc MSE 0.9920
+joint epoch [7] | train MSE 143.4681 MAE 9.1208 qm_sum 1.0155 | val MSE 110.2994 MAE 7.8828 | 3.1s  <- best
+  aux train batches | aryl_halide desc MSE 1.0155
+  aux eval full corpus | aryl_halide desc MSE 0.9900
+joint epoch [8] | train MSE 133.3740 MAE 8.7378 qm_sum 0.9921 | val MSE 107.5841 MAE 7.8360 | 3.1s  <- best
+  aux train batches | aryl_halide desc MSE 0.9921
+  aux eval full corpus | aryl_halide desc MSE 0.9876
+joint epoch [9] | train MSE 135.6079 MAE 8.8104 qm_sum 0.9886 | val MSE 104.2177 MAE 7.6164 | 3.0s  <- best
+  aux train batches | aryl_halide desc MSE 0.9886
+  aux eval full corpus | aryl_halide desc MSE 0.9855
+joint epoch [10] | train MSE 125.7283 MAE 8.4154 qm_sum 0.9917 | val MSE 99.9503 MAE 7.4325 | 2.9s  <- best
+  aux train batches | aryl_halide desc MSE 0.9917
+  aux eval full corpus | aryl_halide desc MSE 0.9835
+joint epoch [11] | train MSE 129.2406 MAE 8.6049 qm_sum 0.9904 | val MSE 101.5916 MAE 7.5154 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.9904
+  aux eval full corpus | aryl_halide desc MSE 0.9811
+joint epoch [12] | train MSE 123.0803 MAE 8.2884 qm_sum 1.0024 | val MSE 97.5450 MAE 7.4286 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 1.0024
+  aux eval full corpus | aryl_halide desc MSE 0.9776
+joint epoch [13] | train MSE 120.9567 MAE 8.1930 qm_sum 1.0029 | val MSE 92.9850 MAE 7.1103 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 1.0029
+  aux eval full corpus | aryl_halide desc MSE 0.9742
+joint epoch [14] | train MSE 114.9510 MAE 8.0408 qm_sum 0.9659 | val MSE 100.7217 MAE 7.5144 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.9659
+  aux eval full corpus | aryl_halide desc MSE 0.9706
+joint epoch [15] | train MSE 113.2682 MAE 7.9448 qm_sum 0.9722 | val MSE 90.4686 MAE 7.0469 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9722
+  aux eval full corpus | aryl_halide desc MSE 0.9669
+joint epoch [16] | train MSE 106.5273 MAE 7.7065 qm_sum 0.9730 | val MSE 88.2260 MAE 6.7939 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9730
+  aux eval full corpus | aryl_halide desc MSE 0.9629
+joint epoch [17] | train MSE 110.0235 MAE 7.7752 qm_sum 0.9835 | val MSE 92.1316 MAE 7.0694 | 2.8s
+  aux train batches | aryl_halide desc MSE 0.9835
+  aux eval full corpus | aryl_halide desc MSE 0.9593
+joint epoch [18] | train MSE 104.2651 MAE 7.5705 qm_sum 0.9693 | val MSE 83.2861 MAE 6.6530 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9693
+  aux eval full corpus | aryl_halide desc MSE 0.9552
+joint epoch [19] | train MSE 107.0175 MAE 7.6559 qm_sum 0.9870 | val MSE 80.0278 MAE 6.5098 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9870
+  aux eval full corpus | aryl_halide desc MSE 0.9505
+joint epoch [20] | train MSE 103.1198 MAE 7.4534 qm_sum 0.9612 | val MSE 80.1625 MAE 6.4122 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.9612
+  aux eval full corpus | aryl_halide desc MSE 0.9451
+joint epoch [21] | train MSE 99.2632 MAE 7.3837 qm_sum 0.9421 | val MSE 78.5990 MAE 6.5688 | 2.6s  <- best
+  aux train batches | aryl_halide desc MSE 0.9421
+  aux eval full corpus | aryl_halide desc MSE 0.9405
+joint epoch [22] | train MSE 97.9418 MAE 7.3115 qm_sum 0.9524 | val MSE 78.2843 MAE 6.4457 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9524
+  aux eval full corpus | aryl_halide desc MSE 0.9384
+joint epoch [23] | train MSE 97.8578 MAE 7.3088 qm_sum 0.9325 | val MSE 81.2698 MAE 6.4872 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.9325
+  aux eval full corpus | aryl_halide desc MSE 0.9293
+joint epoch [24] | train MSE 97.0686 MAE 7.2293 qm_sum 0.9454 | val MSE 72.1428 MAE 6.0389 | 2.6s  <- best
+  aux train batches | aryl_halide desc MSE 0.9454
+  aux eval full corpus | aryl_halide desc MSE 0.9262
+joint epoch [25] | train MSE 97.1072 MAE 7.2768 qm_sum 0.9214 | val MSE 77.7738 MAE 6.2571 | 2.6s
+  aux train batches | aryl_halide desc MSE 0.9214
+  aux eval full corpus | aryl_halide desc MSE 0.9190
+joint epoch [26] | train MSE 94.3086 MAE 7.1523 qm_sum 0.9322 | val MSE 84.8424 MAE 6.8314 | 2.6s
+  aux train batches | aryl_halide desc MSE 0.9322
+  aux eval full corpus | aryl_halide desc MSE 0.9131
+joint epoch [27] | train MSE 93.4888 MAE 7.1351 qm_sum 0.9261 | val MSE 76.2867 MAE 6.4504 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.9261
+  aux eval full corpus | aryl_halide desc MSE 0.9079
+joint epoch [28] | train MSE 91.0780 MAE 7.0092 qm_sum 0.9150 | val MSE 72.1807 MAE 6.3904 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.9150
+  aux eval full corpus | aryl_halide desc MSE 0.9031
+joint epoch [29] | train MSE 88.5652 MAE 6.9568 qm_sum 0.9172 | val MSE 70.0324 MAE 5.9905 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.9172
+  aux eval full corpus | aryl_halide desc MSE 0.9039
+joint epoch [30] | train MSE 89.0508 MAE 6.9731 qm_sum 0.9088 | val MSE 71.2793 MAE 6.1141 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.9088
+  aux eval full corpus | aryl_halide desc MSE 0.8901
+joint epoch [31] | train MSE 89.0477 MAE 6.9787 qm_sum 0.8941 | val MSE 72.2174 MAE 6.3657 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8941
+  aux eval full corpus | aryl_halide desc MSE 0.8848
+joint epoch [32] | train MSE 85.6397 MAE 6.7251 qm_sum 0.8950 | val MSE 77.6163 MAE 6.4928 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8950
+  aux eval full corpus | aryl_halide desc MSE 0.8801
+joint epoch [33] | train MSE 85.3292 MAE 6.7306 qm_sum 0.8980 | val MSE 66.9571 MAE 5.8186 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.8980
+  aux eval full corpus | aryl_halide desc MSE 0.8706
+joint epoch [34] | train MSE 87.1044 MAE 6.8490 qm_sum 0.8965 | val MSE 71.0730 MAE 6.0714 | 2.6s
+  aux train batches | aryl_halide desc MSE 0.8965
+  aux eval full corpus | aryl_halide desc MSE 0.8662
+joint epoch [35] | train MSE 85.5560 MAE 6.7279 qm_sum 0.8854 | val MSE 67.0535 MAE 5.9414 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.8854
+  aux eval full corpus | aryl_halide desc MSE 0.8646
+joint epoch [36] | train MSE 86.3642 MAE 6.7524 qm_sum 0.8682 | val MSE 66.0551 MAE 5.8762 | 2.5s  <- best
+  aux train batches | aryl_halide desc MSE 0.8682
+  aux eval full corpus | aryl_halide desc MSE 0.8578
+joint epoch [37] | train MSE 82.8877 MAE 6.6224 qm_sum 0.8842 | val MSE 62.2859 MAE 5.7264 | 2.6s  <- best
+  aux train batches | aryl_halide desc MSE 0.8842
+  aux eval full corpus | aryl_halide desc MSE 0.8514
+joint epoch [38] | train MSE 80.0476 MAE 6.5017 qm_sum 0.8586 | val MSE 64.9529 MAE 5.9378 | 2.6s
+  aux train batches | aryl_halide desc MSE 0.8586
+  aux eval full corpus | aryl_halide desc MSE 0.8449
+joint epoch [39] | train MSE 81.2701 MAE 6.5845 qm_sum 0.8758 | val MSE 62.7063 MAE 5.6692 | 2.6s
+  aux train batches | aryl_halide desc MSE 0.8758
+  aux eval full corpus | aryl_halide desc MSE 0.8389
+joint epoch [40] | train MSE 78.9389 MAE 6.5453 qm_sum 0.8575 | val MSE 66.3569 MAE 5.9520 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.8575
+  aux eval full corpus | aryl_halide desc MSE 0.8343
+joint epoch [41] | train MSE 78.8046 MAE 6.5049 qm_sum 0.8501 | val MSE 62.6665 MAE 5.8156 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.8501
+  aux eval full corpus | aryl_halide desc MSE 0.8263
+joint epoch [42] | train MSE 78.8143 MAE 6.5082 qm_sum 0.8495 | val MSE 64.1439 MAE 5.7304 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.8495
+  aux eval full corpus | aryl_halide desc MSE 0.8228
+joint epoch [43] | train MSE 79.3500 MAE 6.5499 qm_sum 0.8653 | val MSE 59.5283 MAE 5.5514 | 2.5s  <- best
+  aux train batches | aryl_halide desc MSE 0.8653
+  aux eval full corpus | aryl_halide desc MSE 0.8150
+joint epoch [44] | train MSE 78.7498 MAE 6.4975 qm_sum 0.8384 | val MSE 63.1085 MAE 5.8529 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.8384
+  aux eval full corpus | aryl_halide desc MSE 0.8128
+joint epoch [45] | train MSE 73.2170 MAE 6.1850 qm_sum 0.8374 | val MSE 58.8496 MAE 5.5100 | 2.5s  <- best
+  aux train batches | aryl_halide desc MSE 0.8374
+  aux eval full corpus | aryl_halide desc MSE 0.8042
+joint epoch [46] | train MSE 75.7166 MAE 6.3113 qm_sum 0.8309 | val MSE 56.5517 MAE 5.3795 | 2.5s  <- best
+  aux train batches | aryl_halide desc MSE 0.8309
+  aux eval full corpus | aryl_halide desc MSE 0.7994
+joint epoch [47] | train MSE 74.5053 MAE 6.3023 qm_sum 0.8321 | val MSE 58.6142 MAE 5.4687 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.8321
+  aux eval full corpus | aryl_halide desc MSE 0.7959
+joint epoch [48] | train MSE 75.0168 MAE 6.3184 qm_sum 0.8173 | val MSE 59.6277 MAE 5.7988 | 2.4s
+  aux train batches | aryl_halide desc MSE 0.8173
+  aux eval full corpus | aryl_halide desc MSE 0.7864
+joint epoch [49] | train MSE 75.2011 MAE 6.3362 qm_sum 0.8106 | val MSE 57.2322 MAE 5.4090 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.8106
+  aux eval full corpus | aryl_halide desc MSE 0.7821
+joint epoch [50] | train MSE 72.8087 MAE 6.2247 qm_sum 0.8278 | val MSE 58.1992 MAE 5.3998 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.8278
+  aux eval full corpus | aryl_halide desc MSE 0.7959
+joint epoch [51] | train MSE 74.8279 MAE 6.3250 qm_sum 0.8071 | val MSE 59.1227 MAE 5.4207 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.8071
+  aux eval full corpus | aryl_halide desc MSE 0.7717
+joint epoch [52] | train MSE 72.9541 MAE 6.2354 qm_sum 0.8002 | val MSE 54.0808 MAE 5.2054 | 2.5s  <- best
+  aux train batches | aryl_halide desc MSE 0.8002
+  aux eval full corpus | aryl_halide desc MSE 0.7646
+joint epoch [53] | train MSE 71.6016 MAE 6.2257 qm_sum 0.7907 | val MSE 59.9666 MAE 5.6624 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.7907
+  aux eval full corpus | aryl_halide desc MSE 0.7600
+joint epoch [54] | train MSE 69.3011 MAE 6.0988 qm_sum 0.7973 | val MSE 53.7738 MAE 5.2375 | 2.5s  <- best
+  aux train batches | aryl_halide desc MSE 0.7973
+  aux eval full corpus | aryl_halide desc MSE 0.7899
+joint epoch [55] | train MSE 69.9353 MAE 6.1250 qm_sum 0.7788 | val MSE 58.9528 MAE 5.6480 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.7788
+  aux eval full corpus | aryl_halide desc MSE 0.7499
+joint epoch [56] | train MSE 70.7712 MAE 6.1834 qm_sum 0.7936 | val MSE 56.7092 MAE 5.3906 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.7936
+  aux eval full corpus | aryl_halide desc MSE 0.7463
+joint epoch [57] | train MSE 70.4533 MAE 6.0893 qm_sum 0.7688 | val MSE 53.5540 MAE 5.2582 | 2.5s  <- best
+  aux train batches | aryl_halide desc MSE 0.7688
+  aux eval full corpus | aryl_halide desc MSE 0.7358
+joint epoch [58] | train MSE 67.9856 MAE 6.0898 qm_sum 0.7691 | val MSE 56.1772 MAE 5.3727 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.7691
+  aux eval full corpus | aryl_halide desc MSE 0.7285
+joint epoch [59] | train MSE 65.0871 MAE 5.9037 qm_sum 0.7669 | val MSE 59.7295 MAE 5.5181 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7669
+  aux eval full corpus | aryl_halide desc MSE 0.7256
+joint epoch [60] | train MSE 67.6806 MAE 5.9885 qm_sum 0.7577 | val MSE 52.8938 MAE 5.2796 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.7577
+  aux eval full corpus | aryl_halide desc MSE 0.7203
+joint epoch [61] | train MSE 66.1928 MAE 5.9294 qm_sum 0.7568 | val MSE 51.4783 MAE 5.0372 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.7568
+  aux eval full corpus | aryl_halide desc MSE 0.7153
+joint epoch [62] | train MSE 66.3753 MAE 6.0227 qm_sum 0.7376 | val MSE 48.8728 MAE 5.0396 | 2.8s  <- best
+  aux train batches | aryl_halide desc MSE 0.7376
+  aux eval full corpus | aryl_halide desc MSE 0.7098
+joint epoch [63] | train MSE 65.7020 MAE 5.9656 qm_sum 0.7332 | val MSE 53.4681 MAE 5.2425 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7332
+  aux eval full corpus | aryl_halide desc MSE 0.7005
+joint epoch [64] | train MSE 65.1735 MAE 5.9092 qm_sum 0.7527 | val MSE 52.6759 MAE 5.2874 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7527
+  aux eval full corpus | aryl_halide desc MSE 0.7039
+joint epoch [65] | train MSE 62.6758 MAE 5.8629 qm_sum 0.7272 | val MSE 48.8916 MAE 5.0874 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7272
+  aux eval full corpus | aryl_halide desc MSE 0.6865
+joint epoch [66] | train MSE 62.6500 MAE 5.7824 qm_sum 0.7107 | val MSE 50.5643 MAE 4.9886 | 2.6s
+  aux train batches | aryl_halide desc MSE 0.7107
+  aux eval full corpus | aryl_halide desc MSE 0.6863
+joint epoch [67] | train MSE 65.8864 MAE 5.9804 qm_sum 0.7191 | val MSE 51.6730 MAE 5.2886 | 2.6s
+  aux train batches | aryl_halide desc MSE 0.7191
+  aux eval full corpus | aryl_halide desc MSE 0.6737
+joint epoch [68] | train MSE 64.7369 MAE 5.9096 qm_sum 0.7210 | val MSE 54.9950 MAE 5.5227 | 2.6s
+  aux train batches | aryl_halide desc MSE 0.7210
+  aux eval full corpus | aryl_halide desc MSE 0.6710
+joint epoch [69] | train MSE 64.7769 MAE 5.9263 qm_sum 0.7001 | val MSE 46.0760 MAE 4.9002 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.7001
+  aux eval full corpus | aryl_halide desc MSE 0.6692
+joint epoch [70] | train MSE 62.7162 MAE 5.8574 qm_sum 0.7025 | val MSE 47.2352 MAE 5.0313 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.7025
+  aux eval full corpus | aryl_halide desc MSE 0.6862
+joint epoch [71] | train MSE 61.7303 MAE 5.7662 qm_sum 0.6992 | val MSE 44.9756 MAE 4.7693 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.6992
+  aux eval full corpus | aryl_halide desc MSE 0.6519
+joint epoch [72] | train MSE 64.1324 MAE 5.8762 qm_sum 0.6896 | val MSE 44.3156 MAE 4.8050 | 2.7s  <- best
+  aux train batches | aryl_halide desc MSE 0.6896
+  aux eval full corpus | aryl_halide desc MSE 0.6465
+joint epoch [73] | train MSE 61.6645 MAE 5.8010 qm_sum 0.6832 | val MSE 46.5315 MAE 4.9058 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6832
+  aux eval full corpus | aryl_halide desc MSE 0.6387
+joint epoch [74] | train MSE 59.7646 MAE 5.6587 qm_sum 0.6755 | val MSE 45.7933 MAE 4.8399 | 2.6s
+  aux train batches | aryl_halide desc MSE 0.6755
+  aux eval full corpus | aryl_halide desc MSE 0.6411
+joint epoch [75] | train MSE 59.6787 MAE 5.6843 qm_sum 0.6736 | val MSE 46.7730 MAE 5.0462 | 2.7s
+  aux train batches | aryl_halide desc MSE 0.6736
+  aux eval full corpus | aryl_halide desc MSE 0.6253
+joint epoch [76] | train MSE 61.0206 MAE 5.7899 qm_sum 0.6635 | val MSE 41.3121 MAE 4.6551 | 2.6s  <- best
+  aux train batches | aryl_halide desc MSE 0.6635
+  aux eval full corpus | aryl_halide desc MSE 0.6185
+joint epoch [77] | train MSE 59.7364 MAE 5.6553 qm_sum 0.6637 | val MSE 43.5921 MAE 4.7569 | 2.4s
+  aux train batches | aryl_halide desc MSE 0.6637
+  aux eval full corpus | aryl_halide desc MSE 0.6151
+joint epoch [78] | train MSE 57.4872 MAE 5.5891 qm_sum 0.6619 | val MSE 42.7562 MAE 4.8079 | 2.4s
+  aux train batches | aryl_halide desc MSE 0.6619
+  aux eval full corpus | aryl_halide desc MSE 0.6102
+joint epoch [79] | train MSE 56.7540 MAE 5.5807 qm_sum 0.6466 | val MSE 46.1199 MAE 5.0815 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.6466
+  aux eval full corpus | aryl_halide desc MSE 0.5983
+joint epoch [80] | train MSE 55.8878 MAE 5.6109 qm_sum 0.6619 | val MSE 45.9716 MAE 4.9827 | 2.4s
+  aux train batches | aryl_halide desc MSE 0.6619
+  aux eval full corpus | aryl_halide desc MSE 0.5950
+joint epoch [81] | train MSE 58.8101 MAE 5.6660 qm_sum 0.6382 | val MSE 43.6936 MAE 4.8707 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.6382
+  aux eval full corpus | aryl_halide desc MSE 0.5892
+joint epoch [82] | train MSE 59.7139 MAE 5.7373 qm_sum 0.6328 | val MSE 41.9244 MAE 4.8739 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.6328
+  aux eval full corpus | aryl_halide desc MSE 0.5852
+joint epoch [83] | train MSE 56.8569 MAE 5.5522 qm_sum 0.6342 | val MSE 47.1956 MAE 5.0947 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.6342
+  aux eval full corpus | aryl_halide desc MSE 0.5746
+joint epoch [84] | train MSE 57.8495 MAE 5.5766 qm_sum 0.6286 | val MSE 43.4071 MAE 4.7026 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.6286
+  aux eval full corpus | aryl_halide desc MSE 0.5727
+joint epoch [85] | train MSE 55.7690 MAE 5.4720 qm_sum 0.6101 | val MSE 40.8397 MAE 4.6377 | 2.5s  <- best
+  aux train batches | aryl_halide desc MSE 0.6101
+  aux eval full corpus | aryl_halide desc MSE 0.5722
+joint epoch [86] | train MSE 56.9319 MAE 5.6225 qm_sum 0.6135 | val MSE 48.6413 MAE 5.1882 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.6135
+  aux eval full corpus | aryl_halide desc MSE 0.5607
+joint epoch [87] | train MSE 54.3401 MAE 5.4829 qm_sum 0.6119 | val MSE 40.2919 MAE 4.5066 | 2.5s  <- best
+  aux train batches | aryl_halide desc MSE 0.6119
+  aux eval full corpus | aryl_halide desc MSE 0.5551
+joint epoch [88] | train MSE 54.6795 MAE 5.5199 qm_sum 0.6045 | val MSE 44.0660 MAE 4.8272 | 2.4s
+  aux train batches | aryl_halide desc MSE 0.6045
+  aux eval full corpus | aryl_halide desc MSE 0.5478
+joint epoch [89] | train MSE 54.8831 MAE 5.4860 qm_sum 0.6120 | val MSE 36.9980 MAE 4.3054 | 2.4s  <- best
+  aux train batches | aryl_halide desc MSE 0.6120
+  aux eval full corpus | aryl_halide desc MSE 0.5438
+joint epoch [90] | train MSE 51.3556 MAE 5.3115 qm_sum 0.5913 | val MSE 41.1906 MAE 4.5785 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.5913
+  aux eval full corpus | aryl_halide desc MSE 0.5422
+joint epoch [91] | train MSE 53.3563 MAE 5.4067 qm_sum 0.5959 | val MSE 39.7923 MAE 4.5489 | 2.4s
+  aux train batches | aryl_halide desc MSE 0.5959
+  aux eval full corpus | aryl_halide desc MSE 0.5381
+joint epoch [92] | train MSE 52.2344 MAE 5.3549 qm_sum 0.6005 | val MSE 40.0409 MAE 4.5349 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.6005
+  aux eval full corpus | aryl_halide desc MSE 0.5251
+joint epoch [93] | train MSE 55.1049 MAE 5.4931 qm_sum 0.5660 | val MSE 39.1953 MAE 4.4787 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.5660
+  aux eval full corpus | aryl_halide desc MSE 0.5328
+joint epoch [94] | train MSE 53.1714 MAE 5.3978 qm_sum 0.5770 | val MSE 40.3839 MAE 4.6486 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.5770
+  aux eval full corpus | aryl_halide desc MSE 0.5148
+joint epoch [95] | train MSE 52.8967 MAE 5.3688 qm_sum 0.5608 | val MSE 38.2042 MAE 4.4089 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.5608
+  aux eval full corpus | aryl_halide desc MSE 0.5068
+joint epoch [96] | train MSE 51.6278 MAE 5.3691 qm_sum 0.5601 | val MSE 38.4315 MAE 4.4009 | 2.5s
+  aux train batches | aryl_halide desc MSE 0.5601
+  aux eval full corpus | aryl_halide desc MSE 0.5090
+joint epoch [97] | train MSE 52.5750 MAE 5.3871 qm_sum 0.5580 | val MSE 39.3019 MAE 4.5759 | 2.4s
+  aux train batches | aryl_halide desc MSE 0.5580
+  aux eval full corpus | aryl_halide desc MSE 0.4995
+joint epoch [98] | train MSE 51.6294 MAE 5.3065 qm_sum 0.5524 | val MSE 39.0939 MAE 4.5003 | 2.1s
+  aux train batches | aryl_halide desc MSE 0.5524
+  aux eval full corpus | aryl_halide desc MSE 0.4989
+joint epoch [99] | train MSE 52.5344 MAE 5.3319 qm_sum 0.5528 | val MSE 39.2606 MAE 4.4295 | 1.8s
+  aux train batches | aryl_halide desc MSE 0.5528
+  aux eval full corpus | aryl_halide desc MSE 0.4876
+joint epoch [100] | train MSE 48.6390 MAE 5.1687 qm_sum 0.5332 | val MSE 42.0265 MAE 4.8345 | 1.6s
+  aux train batches | aryl_halide desc MSE 0.5332
+  aux eval full corpus | aryl_halide desc MSE 0.4905
+best val MSE: 36.9980
+using in-memory best weights
+test  R2 0.1837 | RMSE 26.2511 | MAE 21.2195
+held-out aryl halide: 3Py_Br
+===== ArylHalide_3Py_Br | lambda_qm 0.01 per-seed summary =====
+seed 45
+  test yield  R2 -0.0456 | RMSE 29.7095 | MAE 23.8474
+seed 46
+  test yield  R2 -0.1610 | RMSE 31.3057 | MAE 25.4270
+seed 47
+  test yield  R2 0.3613 | RMSE 23.2207 | MAE 18.8030
+seed 48
+  test yield  R2 0.3580 | RMSE 23.2805 | MAE 19.1040
+seed 49
+  test yield  R2 0.1837 | RMSE 26.2511 | MAE 21.2195
+===== ArylHalide_3Py_Br | lambda_qm 0.01 mean ± std over 5 seeds =====
+test yield  R2 0.1393 ± 0.2363 | RMSE 26.7535 ± 3.6829 | MAE 21.6802 ± 2.9096
+summary csv: <REPO_ROOT>/logs/concerted_shuffled/cn_coupling/concerted_shuffled_carbon_ArylHalide_3Py_Br_lam0.01_s45-46-47-48-49_20261216_075843.csv
+log written: <REPO_ROOT>/logs/concerted_shuffled/cn_coupling/concerted_shuffled_carbon_ArylHalide_3Py_Br_lam0.01_s45-46-47-48-49_20261216_075843.log
